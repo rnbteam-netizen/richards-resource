@@ -81,9 +81,14 @@ test("the search index has a dedicated spirit guide entry", () => {
   for (const word of ["owl", "robin", "turtle", "butterfly", "deer", "bear", "dog", "cat"]) {
     assert.ok(entry.keywords.includes(word), `the keywords must include the ${word} guide`);
   }
+  // Richard, 2026-11-28: remove religious choices — no deity
+  // names in the search keywords or snippet either, so search
+  // does not surface religious examples.
   for (const word of ["jesus", "god", "mohammed", "krishna"]) {
-    assert.ok(entry.keywords.includes(word), `the keywords must include the custom guide ${word}`);
+    assert.ok(!entry.keywords.includes(word), `the keywords must not list the religious example ${word}`);
+    assert.ok(!entry.snippet.includes(word), `the snippet must not list the religious example ${word}`);
   }
+  assert.ok(entry.snippet.toLowerCase().includes("type your own guide in your own words or leave it blank"), "the snippet must use Richard's exact line");
   assert.ok(entry.snippet.includes("Your name & your spirit guide"), "the snippet must name the garden section");
 });
 
@@ -92,7 +97,7 @@ test("searching spirit or spirit guide returns the spirit guide first", () => {
   assert.equal(searchApp("spirit guide")[0].id, "spirit-guide", "searching “spirit guide” must rank the spirit guide first");
   assert.equal(searchApp("Spirit")[0].id, "spirit-guide", "searching “Spirit” must rank the spirit guide first");
   assert.equal(searchApp("spirit")[0].openSpiritGuide, true, "the spirit guide result must carry the openSpiritGuide flag");
-  assert.ok(searchApp("jesus").some((r) => r.id === "spirit-guide"), "searching “jesus” must find the spirit guide");
+  assert.ok(!searchApp("jesus").some((r) => r.id === "spirit-guide"), "searching “jesus” must no longer find the spirit guide — religious examples are removed");
   assert.ok(searchApp("owl").some((r) => r.id === "spirit-guide"), "searching “owl” must find the spirit guide");
 });
 

@@ -4882,10 +4882,11 @@ const GARDEN_MAP_STOPS: GardenMapStop[] = [
 // choice was removed completely — it's not a video game, and not a
 // good fit for the app. Any figure saved earlier is simply ignored.)
 // (Richard, 2026-11-28: a custom guide, too — a fill-in-the-blank
-// "My own guide", so someone whose guide is Jesus, God, Mohammed,
-// Krishna, or anyone else is not left out. No preset religious
-// list, no doctrine, no one religion — just a blank field, typed
-// in their own words, local only like the rest.)
+// "My own guide", so anyone can type their guide in their own
+// words, or leave it blank. No preset list, no doctrine, no one
+// religion — just a blank field, typed in their own words, local
+// only like the rest. Richard, 2026-11-28: no religious examples
+// are listed, so nobody is left out or offended.)
 // The guides are drawn as
 // naturalistic, lifelike profiles, not cartoons, and keep their
 // animal labels, because those name the animal, not a person.
@@ -5128,7 +5129,7 @@ function GardenCompanions({ name, onName, guide, onGuide }: {
         ))}
       </div>
       <p className="mt-6 font-bold text-[var(--text)]">Or choose my own guide</p>
-      <p className="mt-1 leading-relaxed text-[var(--dim)]">Type who walks beside you — Jesus, God, Mohammed, Krishna, or anyone else. No list, no doctrine — just your own words.</p>
+      <p className="mt-1 leading-relaxed text-[var(--dim)]">Type your guide in your own words or leave it blank</p>
       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
         <input
           type="text"

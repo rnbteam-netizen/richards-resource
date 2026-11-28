@@ -64,18 +64,24 @@ test("eight spirit guides, lifelike profiles, animal labels, companion lines", (
   assert.ok(companions.includes("richards-resource:life-garden:guide:v1"), "the guide must be saved under its own localStorage key");
 });
 
-test("custom spirit guide (Richard, 2026-11-28): fill-in-the-blank 'My own guide', no preset religious list", () => {
-  // Richard: "Are we offended any religious folks, by not offering
-  // a fill in the blank option for spirit guide. Some may want to
-  // type Jesus, God, god, Mohammed, Krishna etc?" So beside the
-  // eight animals there must be a blank field, typed in the
-  // visitor's own words — no doctrine, no one religion, no preset
-  // religious list. Local only, like the name.
+test("custom spirit guide (Richard, 2026-11-28): fill-in-the-blank 'My own guide', no religious examples", () => {
+  // Richard, 2026-11-28: "we need to try and not offend anyone
+  // and I'm sure we've (I) left off a diety or two, per my quote.
+  // Can we please just say, 'type your guide in your own words
+  // or leave it blank' … can we please remove religious choices."
+  // So beside the eight animals there must be a blank field, typed
+  // in the visitor's own words — no religious examples listed at
+  // all, so nobody is left out or offended. A visitor can still
+  // type anything in their own words; we just do not suggest any.
+  // Local only, like the name.
   assert.ok(companions.includes("Or choose my own guide"), "there must be a 'My own guide' option beside the eight animals");
   assert.ok(companions.includes("Type your own guide"), "the custom guide box must say type your own guide");
   assert.ok(companions.includes("Save my guide"), "the custom guide must have a clear Save my guide button");
-  assert.ok(companions.includes("Jesus, God, Mohammed, Krishna"), "the custom guide must name Richard's examples, so a religious visitor knows the blank is for them");
-  assert.ok(companions.includes("No list, no doctrine"), "the custom guide must say plainly there is no list and no doctrine");
+  assert.ok(companions.includes("Type your guide in your own words or leave it blank"), "the custom guide must use Richard's exact line, in his words");
+  for (const name of ["Jesus", "Mohammed", "Krishna"]) {
+    assert.ok(!companions.includes(name), `the companions section must not list the religious example ${name}`);
+  }
+  assert.ok(!companions.includes("Type who walks beside you"), "the old line with religious examples must be gone");
   assert.ok(companions.includes("custom:"), "a custom guide must be stored under the same guide key, as custom:<name>");
   assert.ok(companions.includes("gardenCustomGuideName"), "the code must read a custom guide name back from its stored value");
   assert.ok(companions.includes("customDraft.trim().slice(0, 40)"), "a typed guide name must be trimmed and capped at 40 chars, like the name, with no character filter");

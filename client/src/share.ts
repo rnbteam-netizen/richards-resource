@@ -32,8 +32,11 @@
 // forward it, from there. Cancelling the share sheet does nothing:
 // it must never bounce the visitor into an email they did not ask for.
 //
-// Sharing sends nothing about the visitor — no name, no points, no
-// logs, nothing saved — and it earns no points. It never gates help:
+// Sharing sends nothing about the visitor — no name, no
+// logs, nothing saved — and it earns +100 points for helping
+// others, every time, no limit (Richard, 2026-11-28). The award
+// itself is made by the Share button in App.tsx, not here. It
+// never gates help:
 // the button sits on Home, after the Happy Button, and never blocks
 // the true message, the Happy Button, or the crisis box.
 import shareCottage from "./assets/welcome-cottage.jpg";

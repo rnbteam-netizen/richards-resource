@@ -24,7 +24,7 @@ export type Db = PoolLike;
 
 export const categoryEnum = z.enum(["alcohol", "smoking", "gambling", "drugs", "codependency"]);
 export const pointTabEnum = z.enum(["home", "alcohol", "smoking", "gambling", "drugs", "codependency", "food", "screens", "wellbeing", "longevity", "peace"]);
-export const pointActionEnum = z.enum(["welcome", "touch", "field", "quitDate", "daySuccess", "relapse", "pause", "plan", "log", "screening", "slotLesson", "phoneFree", "checkin", "screenOff", "dailyCheckin", "quietMoment", "happyMoment", "myMuse"]);
+export const pointActionEnum = z.enum(["welcome", "touch", "field", "quitDate", "daySuccess", "relapse", "pause", "plan", "log", "screening", "slotLesson", "phoneFree", "checkin", "screenOff", "dailyCheckin", "quietMoment", "happyMoment", "myMuse", "share"]);
 export const dayString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const deviceIdSchema = z.string().uuid();
 
@@ -61,6 +61,20 @@ export const deviceIdSchema = z.string().uuid();
 // actually opened Muse, only that this device has not been paid
 // for it before. A second tap pays 0. No day is needed — it is
 // once ever, not once a day.
+// Share (Richard, 2026-11-28): +100, NO LIMIT, for sharing the app
+// and helping someone else find it — every successful share pays
+// 100, again and again. Richard's words: "The sender should
+// plainly see that they get 100 points for helping others, no
+// limit." Organic growth is priceless — one less person we had
+// to pay for them to see it. So, deliberately, there is NO
+// once-ever or daily check for "share" below, and NO unique
+// index for it in schema.ts / drizzle/0001_public.sql: a second
+// share pays 100 just like the first. The plain consequence:
+// tapping Share repeatedly earns repeatedly — Richard said no
+// limit, so that is what is built. The award is self-claimed
+// on the visitor's own word, like myMuse: the server can verify
+// only that the share sheet completed (or the email app opened),
+// not that anyone actually received or opened the share.
 // The older action values stay only so historical rows keep their meaning.
 export const POINT_VALUES: Record<z.infer<typeof pointActionEnum>, number> = {
   welcome: 10,
@@ -81,6 +95,7 @@ export const POINT_VALUES: Record<z.infer<typeof pointActionEnum>, number> = {
   quietMoment: 10,
   happyMoment: 10,
   myMuse: 100,
+  share: 100,
 };
 
 const profileShape = z.object({
@@ -309,7 +324,9 @@ export async function awardPoints(
   // the number of in-flight calls and pays a few points at most,
   // and a true fix would need an advisory lock or serializable
   // transaction, which the local pg-mem test database cannot run
-  // — so it is documented here, not pretended away.
+  // — so it is documented here, not pretended away. "share" has
+  // no index at all, on purpose (Richard, 2026-11-28, no limit):
+  // every successful share inserts a new row and pays 100.
   try {
     await db.query(
       `INSERT INTO points (device_id, tab, action, points, day) VALUES ($1, $2, $3, $4, $5)`,

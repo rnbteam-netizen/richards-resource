@@ -8,11 +8,13 @@
 // in front of help. Static source tests, like the Happy Button
 // tests: the share logic is client-side, so the assertions read
 // the source and the bundled asset.
-import { test } from "node:test";
+import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = readFileSync(path.join(root, "client", "src", "App.tsx"), "utf8");
@@ -82,9 +84,11 @@ test("Share button: the exact link, the exact text, no tracking, no personal dat
     "the share must carry no tracking parameters and no link shortener");
   assert.ok(!share.includes("richardsresource3@gmail.com"),
     "the share must not hard-code a recipient — the visitor picks who to share with");
-  assert.ok(!share.includes("award(") && !share.includes("happyMoment"),
-    "sharing must earn no points and must not touch the points system");
-  assert.ok(share.includes("no name, no points, nothing saved") || src.includes("no name, no points, nothing saved"),
+  // The award itself lives in App.tsx's ShareButton, not in
+  // share.ts — share.ts only builds the share sheet / mailto.
+  assert.ok(!share.includes("award("),
+    "share.ts must not award points itself — the Share button in App.tsx awards them");
+  assert.ok(src.includes("no name, nothing saved"),
     "the button must tell the visitor sharing sends nothing about them");
 });
 
@@ -122,4 +126,119 @@ test("Share button: Home only, after the true message, before the Happy Button, 
   assert.ok(!resources.includes("<ShareButton"), "Help & Resources must not have its own Share button");
   assert.ok(!src.slice(src.indexOf("function PeacePage("), src.indexOf("/* ---------- home & resources ---------- */")).includes("<ShareButton"),
     "Peace of Mind must not have its own Share button");
+});
+
+test("Share points: +100 per share, no limit — sender plainly sees it, before and after tapping", () => {
+  // Richard, 2026-11-28: "The sender should plainly see that
+  // they get 100 points for helping others, no limit." This
+  // supersedes the old design where sharing earned no points.
+  // The +100 must be visible BEFORE tapping Share, and confirmed
+  // after a successful share — and there must be no once-ever or
+  // daily cap anywhere for sharing, on purpose.
+  const button = src.slice(src.indexOf("function ShareButton()"), src.indexOf("/* ---------- search + My RR"));
+  assert.ok(button.includes("Share it and earn 100 points for helping others — every time, no limit."),
+    "the Share card must plainly say, before tapping, that sharing earns 100 points for helping others, every time, no limit");
+  assert.ok(button.includes("Thank you for sharing — +100 points for helping others."),
+    "after a successful native share the card must confirm +100 points for helping others");
+  assert.ok(button.includes("+100 points for helping others."),
+    "after the email fallback opens the card must confirm +100 points for helping others");
+  assert.ok(button.includes('award("home", "share")'),
+    "a successful share must award the share action on Home");
+  assert.equal((button.match(/award\("home", "share"\)/g) ?? []).length, 1,
+    "the Share button must award the share action exactly once — inside the shared/emailed branch, never on cancel");
+  // Cancelling the share sheet must pay nothing: the award call
+  // sits inside the shared/emailed branch only.
+  const awardAt = button.indexOf('award("home", "share")');
+  const branchAt = button.indexOf('result === "shared"');
+  assert.ok(branchAt > 0 && branchAt < awardAt,
+    "the +100 award must be inside the shared/emailed branch, never on cancel");
+  assert.ok(src.includes('share: "Shared Richard\'s Resource — helped someone else find it"'),
+    "POINT_ACTION_LABEL must name the share award");
+  assert.ok(src.includes("+100</strong> — every time you share the app, for helping others find it. No limit"),
+    "How points work must list +100 every time you share, no limit");
+  const actions = readFileSync(path.join(root, "server", "src", "actions.ts"), "utf8");
+  const schema = readFileSync(path.join(root, "server", "src", "schema.ts"), "utf8");
+  const sql = readFileSync(path.join(root, "drizzle", "0001_public.sql"), "utf8");
+  const api = readFileSync(path.join(root, "client", "src", "api.ts"), "utf8");
+  assert.ok(actions.includes('"share"'), "server pointActionEnum must accept share");
+  assert.ok(actions.includes("share: 100"), "share must be worth 100 points");
+  assert.ok(!actions.includes('args.action === "share"'),
+    "the server must NOT have a once-ever / daily guard for share — no limit, on purpose");
+  assert.ok(!actions.includes("points_share_uidx") && !schema.includes("points_share_uidx") && !sql.includes("points_share_uidx"),
+    "there must be no unique index for share anywhere — a second share must insert, not be rejected");
+  assert.ok(schema.includes('"share"'), "server pointActions must include share");
+  assert.ok(sql.includes("'share'"), "migration must widen the Neon action CHECK to share");
+  assert.ok(api.includes('"share"'), "client PointAction must include share");
+});
+
+// Live server check, same pattern as the My Muse test: spawns the
+// built server (dist-server/server.js) with no DATABASE_URL, so it
+// uses the in-memory Postgres fallback — same queries as
+// production, no account, no card, no network.
+const PORT = 3462;
+const BASE = `http://127.0.0.1:${PORT}`;
+let proc;
+
+async function waitForHealth() {
+  for (let i = 0; i < 100; i++) {
+    try {
+      const r = await fetch(`${BASE}/health`);
+      if (r.ok) return;
+    } catch { /* not up yet */ }
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error("server did not become healthy");
+}
+
+async function call(deviceId, action, args = {}) {
+  const r = await fetch(`${BASE}/actions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action, deviceId, args }),
+  });
+  const body = await r.json();
+  assert.equal(r.status, 200, `${action} -> ${r.status}: ${JSON.stringify(body)}`);
+  return body;
+}
+
+before(async () => {
+  proc = spawn(process.execPath, ["dist-server/server.js"], {
+    cwd: root,
+    env: { ...process.env, PORT: String(PORT) },
+    stdio: "pipe",
+  });
+  await waitForHealth();
+});
+
+after(() => { proc?.kill(); });
+
+test("share pays 100 every time — second and third shares pay 100 too, no limit", async () => {
+  const a = randomUUID();
+  const b = randomUUID();
+
+  const first = await call(a, "awardPoints", { tab: "home", action: "share" });
+  assert.equal(first.points, 100, "first share must pay 100");
+  assert.equal(first.already, false, "first share must not be already");
+
+  // No limit: the second share pays 100 just like the first.
+  const second = await call(a, "awardPoints", { tab: "home", action: "share" });
+  assert.equal(second.points, 100, "second share must also pay 100 — no limit");
+  assert.equal(second.already, false, "second share must not be already");
+
+  const third = await call(a, "awardPoints", { tab: "home", action: "share" });
+  assert.equal(third.points, 100, "third share must also pay 100 — no limit");
+  assert.equal(third.already, false);
+
+  // A different device can earn its own shares too.
+  const other = await call(b, "awardPoints", { tab: "home", action: "share" });
+  assert.equal(other.points, 100);
+  assert.equal(other.already, false);
+
+  // getState shows all three share events for the first device.
+  const state = await call(a, "getState", {});
+  const mine = state.pointEvents.filter((e) => e.action === "share");
+  assert.equal(mine.length, 3, "three shares must leave three share rows for the device");
+  assert.ok(mine.every((e) => e.points === 100), "every share row must be 100 points");
+  const homeRow = state.pointsByTab.find((r) => r.tab === "home");
+  assert.equal(homeRow.points, 300, "three shares must total 300 on Home for this device");
 });

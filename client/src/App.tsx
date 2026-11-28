@@ -85,7 +85,7 @@ const CAT_LABEL: Record<Category, string> = {
 // live on the server; the client only reports what happened. The older
 // action names remain in the label map so past events still read well.
 type PointTab = "home" | "alcohol" | "smoking" | "gambling" | "drugs" | "codependency" | "food" | "screens" | "wellbeing" | "longevity" | "peace";
-type PointAction = "welcome" | "touch" | "field" | "quitDate" | "daySuccess" | "relapse" | "pause" | "plan" | "log" | "screening" | "slotLesson" | "phoneFree" | "checkin" | "screenOff" | "dailyCheckin" | "quietMoment" | "happyMoment" | "myMuse";
+type PointAction = "welcome" | "touch" | "field" | "quitDate" | "daySuccess" | "relapse" | "pause" | "plan" | "log" | "screening" | "slotLesson" | "phoneFree" | "checkin" | "screenOff" | "dailyCheckin" | "quietMoment" | "happyMoment" | "myMuse" | "share";
 type PointEvent = ApiResponse<typeof api, "getState">["pointEvents"][number];
 type DayMark = ApiResponse<typeof api, "getState">["dayMarks"][number];
 
@@ -122,6 +122,7 @@ const POINT_ACTION_LABEL: Record<PointAction, string> = {
   quietMoment: "Took a quiet moment — meditation / prayer",
   happyMoment: "Noticed a happy moment — Happy Button",
   myMuse: "Got your own Muse — your personal self-help assistant",
+  share: "Shared Richard's Resource — helped someone else find it",
 };
 
 type PointsApi = {
@@ -4691,20 +4692,38 @@ function HappyButton() {
 // if the phone has no share sheet, it opens the visitor's own email
 // app with a mailto: already filled in — email apps already contain
 // Forward, so the visitor can send it on from there. Sharing sends
-// nothing about the visitor — no name, no points, nothing saved —
-// and it earns no points. It never gates help.
+// nothing about the visitor — no name, nothing saved, no recipient
+// tracked — and it earns +100 points for helping others, EVERY time
+// you share, no limit (Richard, 2026-11-28: "The sender should
+// plainly see that they get 100 points for helping others, no
+// limit."). The award is server-side, on the same path as My Muse,
+// but with NO once-ever or daily cap: every successful share pays
+// 100 again. Cancelling the share sheet pays nothing — closing it
+// is a no, not a share. It never gates help.
 function ShareButton() {
+  const { award } = usePoints();
   const [status, setStatus] = useState<"idle" | "shared" | "emailed">("idle");
   const share = async () => {
     const result = await shareApp();
-    if (result === "shared") setStatus("shared");
-    else if (result === "emailed") setStatus("emailed");
+    if (result === "shared" || result === "emailed") {
+      // +100 per share, no limit (Richard, 2026-11-28). "shared"
+      // is the native share sheet completing; "emailed" is the
+      // email app opening on a phone with no share sheet — the
+      // server cannot verify the email was actually sent, so
+      // this is self-claimed on the visitor's own word, like
+      // My Muse. "cancelled" pays nothing and changes nothing.
+      award("home", "share");
+      setStatus(result);
+    }
   };
   return (
     <div className="felt-card mb-5 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--surface)] p-5" role="region" aria-label="Share Richard's Resource">
       <p className="text-center font-display text-xl font-bold text-[var(--text)]">Share it with someone who could use it</p>
+      <p className="mt-2 text-center text-base font-bold leading-relaxed text-[var(--text)]">
+        Share it and earn 100 points for helping others — every time, no limit.
+      </p>
       <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
-        Know someone who could use a little help? Share the cottage — free, no account, no fuss. Sharing sends nothing about you: no name, no points, nothing saved.
+        Know someone who could use a little help? Share the cottage — free, no account, no fuss. Sharing sends nothing about you: no name, nothing saved.
       </p>
       <div className="mt-4 flex justify-center">
         <button
@@ -4718,12 +4737,12 @@ function ShareButton() {
       </div>
       {status === "shared" && (
         <p className="mt-3 text-center text-sm font-semibold text-[var(--leaf)]" aria-live="polite">
-          Thank you for sharing — that is how the word spreads.
+          Thank you for sharing — +100 points for helping others. That is how the word spreads.
         </p>
       )}
       {status === "emailed" && (
         <p className="mt-3 text-center text-sm font-semibold text-[var(--leaf)]" aria-live="polite">
-          Your email app is open — send it, or forward it on, whenever you are ready.
+          Your email app is open — send it, or forward it on, whenever you are ready. +100 points for helping others.
         </p>
       )}
     </div>
@@ -7668,6 +7687,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf }: {
               <li><strong>+10</strong> — on the Peace of Mind tab, for tapping “I took a quiet moment.” Meditation or prayer, on your word — once per visit, counted once a day. The app can't check, and it won't try.</li>
               <li><strong>+10</strong> — on Home, for tapping the Happy Button when you notice you&apos;re happy — up to 8 a day (80 max). After that the button still works and the thermometer still fills, it just pays no more points that day.</li>
               <li><strong>+100</strong> — once, ever, for getting your own Personal Muse Assistant — tap “Yes, chat with Muse” on Home. Muse is your personal self-help assistant, a guide not a doctor, free, no account.</li>
+              <li><strong>+100</strong> — every time you share the app, for helping others find it. No limit — share as often as you like, each share pays 100.</li>
               <li><strong>−100</strong> — if you slip. A relapse is sadly a part of recovery for many people; log it honestly, hear us when we say <em>try again</em>, and notice — with all the points above, you're hopefully not starting at zero. Neither is your progress.</li>
             </ul>
             )}

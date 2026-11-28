@@ -1,14 +1,27 @@
-// Share button (Richard, 2026-11-19, Mission Possible): Home only.
-// One tap shares the app with someone who could use it — the same
-// warm cottage that goes out in the Mission Possible email.
+// Share button (Richard, 2026-11-19, Mission Possible; cleaned up
+// 2026-11-28): Home only. One tap shares the app with someone who
+// could use it — the same warm cottage that is on Home.
 //
-// The image is the MOST RECENT cottage header, the one built for the
-// emailer: lock, then "Free secure site • https://richardsresource.com",
-// cottage full view, 4 equally rounded corners. Not every cottage
-// image contains the link — only this one does — so share ONLY this
-// file. It is the JPG (872 KB), not the PNG (4.2 MB): the PNG is too
-// big for email and too big to bundle in the app. The shared link is
-// exactly https://richardsresource.com — no shortener, no tracking
+// The shared image is the PLAIN welcome cottage
+// (welcome-cottage.jpg) — the beautiful cottage, nothing baked
+// on top of it. It used to be the Mission Possible email header
+// (mission-possible-cottage-header.jpg), which has "Free secure
+// site • https://richardsresource.com" baked into the top of the
+// picture itself. That is where the "Free secure site" line in
+// Richard's shared copy came from — not the phone, not the
+// browser, our own image. Sharing that header meant the link
+// appeared in the picture, again in the text, and again as the
+// share URL — three times. The plain cottage has no link in the
+// picture, so the recipient sees the cottage, one short line,
+// and the link once.
+//
+// The link is carried ONCE, in the share URL field
+// (navigator.share url) — it is NOT also written into the
+// shared text, or the recipient's app shows it twice (once
+// from the text, once from the url field). The mailto fallback
+// has no url field, so the email body carries the link once,
+// there and only there. The shared link is exactly
+// https://richardsresource.com — no shortener, no tracking
 // redirect, no tracking parameters of any kind.
 //
 // Behaviour: tap Share and the phone's native share sheet opens
@@ -23,12 +36,12 @@
 // logs, nothing saved — and it earns no points. It never gates help:
 // the button sits on Home, after the Happy Button, and never blocks
 // the true message, the Happy Button, or the crisis box.
-import shareCottage from "./assets/mission-possible-cottage-header.jpg";
+import shareCottage from "./assets/welcome-cottage.jpg";
 
 export const SHARE_URL = "https://richardsresource.com";
 export const SHARE_TITLE = "Richard's Resource";
 export const SHARE_TEXT =
-  "Richard's Resource — a free self-help app. We are so Happy you are here. https://richardsresource.com";
+  "Richard's Resource — a free self-help app. We are so Happy you are here.";
 export const SHARE_EMAIL_SUBJECT = "Richard's Resource — a free self-help app";
 export const SHARE_EMAIL_BODY =
   "Richard's Resource — a free self-help app. We are so Happy you are here. https://richardsresource.com\n\nFree, no account, no fuss.";

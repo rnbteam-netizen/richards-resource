@@ -1,13 +1,13 @@
-// Share button (Richard, 2026-11-19, Mission Possible): Home only.
-// There was no share button in the app before this. One tap opens the
-// phone's native share sheet with the Mission Possible cottage image +
-// the link + the short text; if the phone has no share sheet, the
-// fallback opens the visitor's own email app with a mailto: already
-// filled in — email apps already contain Forward, so the visitor can
-// send it on from there. Never any personal data, never any tracking,
-// never a gate in front of help. Static source tests, like the
-// Happy Button tests: the share logic is client-side, so the
-// assertions read the source and the bundled asset.
+// Share button (Richard, 2026-11-19, Mission Possible; cleaned up
+// 2026-11-28): Home only. One tap opens the phone's native share
+// sheet with the plain welcome cottage image + the link + the short
+// text; if the phone has no share sheet, the fallback opens the
+// visitor's own email app with a mailto: already filled in — email
+// apps already contain Forward, so the visitor can send it on from
+// there. Never any personal data, never any tracking, never a gate
+// in front of help. Static source tests, like the Happy Button
+// tests: the share logic is client-side, so the assertions read
+// the source and the bundled asset.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, statSync, existsSync } from "node:fs";
@@ -22,26 +22,57 @@ const home = src.slice(
   src.indexOf("function ResourcesPage("),
 );
 
-test("Share button: the Mission Possible cottage image, JPG only — never the 4.2 MB PNG", () => {
-  const jpg = path.join(root, "client", "src", "assets", "mission-possible-cottage-header.jpg");
-  assert.ok(existsSync(jpg), "the Mission Possible cottage header JPG must be bundled in the app");
+test("Share button: the plain welcome cottage image, JPG only — never the header with the link baked in", () => {
+  // Richard, 2026-11-28, sharing to Muse: the recipient saw
+  // "Free secure site • https://richardsresource.com" at the top,
+  // then the link twice more in the text. The top line was baked
+  // into the Mission Possible email header image itself — not the
+  // phone, not the browser, our own picture. The share now uses
+  // the plain welcome cottage, the same beautiful cottage that is
+  // on Home, with nothing baked on top of it.
+  const jpg = path.join(root, "client", "src", "assets", "welcome-cottage.jpg");
+  assert.ok(existsSync(jpg), "the plain welcome cottage JPG must be bundled in the app");
   const size = statSync(jpg).size;
-  assert.ok(size > 100_000 && size < 1_000_000, `the bundled cottage JPG must be the ~872 KB emailer image, got ${size} bytes`);
-  assert.ok(share.includes('from "./assets/mission-possible-cottage-header.jpg"'),
-    "share.ts must import the Mission Possible cottage header JPG");
+  assert.ok(size > 100_000 && size < 1_100_000, `the bundled cottage JPG must be the ~986 KB welcome cottage, got ${size} bytes`);
+  assert.ok(share.includes('from "./assets/welcome-cottage.jpg"'),
+    "share.ts must import the plain welcome cottage JPG");
+  assert.ok(!share.includes('from "./assets/mission-possible-cottage-header.jpg"'),
+    "share.ts must not import the Mission Possible header — it has 'Free secure site • https://richardsresource.com' baked into the picture");
+  // (The explanatory comment above names the old header only to
+  // say where the 'Free secure site' line came from.)
   assert.ok(!share.includes(".png") && !src.includes("mission-possible-cottage-header.png"),
     "the 4.2 MB PNG must never be bundled or referenced — it is too big for email and for the app");
-  // Not all cottage images contain the link: only this most recent
-  // header does, so the share must use this file and no other cottage.
-  assert.ok(!share.includes("welcome-cottage.jpg"),
-    "share.ts must not use the plain welcome cottage — it has no link in the picture");
+});
+
+test("Share button: the link once only — in the share URL field, never also in the text", () => {
+  // The old text carried the link AND the native share carried
+  // the same link in its url field, so the recipient's app showed
+  // it twice (and three times with the baked-in header line).
+  // Now the text is just the one line, and the link travels once,
+  // in the url field. The mailto fallback has no url field, so
+  // the email body — and only the email body — carries it once.
+  assert.ok(share.includes('SHARE_URL = "https://richardsresource.com"'),
+    "the shared link must be exactly https://richardsresource.com");
+  assert.ok(share.includes('SHARE_TEXT =\n  "Richard\'s Resource — a free self-help app. We are so Happy you are here."'),
+    "the shared text must be exactly the one line, with no link in it");
+  const textValue = share.match(/SHARE_TEXT =\n\s*"([^"]*)"/)?.[1] ?? "";
+  assert.ok(!textValue.includes("richardsresource.com"),
+    "the shared text must not contain the link — the url field carries it");
+  assert.ok(!textValue.includes("Free secure site"),
+    "the shared text must not contain a 'Free secure site' line");
+  assert.ok(share.includes("url: SHARE_URL"),
+    "the native share must pass the link in its url field, once");
+  // The email body is the one place the link is written out.
+  const bodyValue = share.match(/SHARE_EMAIL_BODY =\n\s*"([^"]*)"/)?.[1] ?? "";
+  assert.equal((bodyValue.match(/https:\/\/richardsresource\.com/g) ?? []).length, 1,
+    "the email body must contain the link exactly once");
+  assert.ok(!share.includes("If it helps only one person"),
+    "the share must never use the private measure — it is for us only, never public copy");
 });
 
 test("Share button: the exact link, the exact text, no tracking, no personal data", () => {
   assert.ok(share.includes('SHARE_URL = "https://richardsresource.com"'),
     "the shared link must be exactly https://richardsresource.com");
-  assert.ok(share.includes("Richard's Resource — a free self-help app. We are so Happy you are here. https://richardsresource.com"),
-    "the shared text must be exactly the agreed wording with the link");
   // Check the shared values themselves, not the explanatory comments
   // (which mention shorteners and tracking only to forbid them).
   const urlLine = share.split("\n").find((l) => l.includes("SHARE_URL ="));

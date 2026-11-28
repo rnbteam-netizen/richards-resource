@@ -1,8 +1,9 @@
-// Home instruction line (Richard, 2026-11-27): one short line for a
-// first-time visitor — "Just tap a tab, scroll down a wee bit for
-// help" — right after "We are so Happy you are here" on Home, above
-// the Home buttons. Source-level test: the exact words must appear
-// in HomePage, in that order.
+// Home instruction line (Richard, 2026-11-27, reworded 2026-11-28):
+// one short line for a first-time visitor — "Just tap a tab (above)
+// then scroll down a wee bit for help with that topic." — right
+// after "We are so Happy you are here" on Home, above the Home
+// buttons. Source-level test: the exact words must appear in
+// HomePage, in that order.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,7 +14,7 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = readFileSync(path.join(root, "client", "src", "App.tsx"), "utf8");
 const homeView = src.slice(src.indexOf("function HomePage("));
 
-const LINE = "Just tap a tab, scroll down a wee bit for help";
+const LINE = "Just tap a tab (above) then scroll down a wee bit for help with that topic.";
 
 test("Home shows Richard's tap-and-scroll instruction, after the welcome line and above the Home buttons", () => {
   assert.ok(homeView.includes(LINE), "the exact instruction line must be on Home");

@@ -4272,14 +4272,139 @@ function WelcomeCover({ onEnter }: { onEnter: () => void }) {
 // uncropped (h-auto, no object-cover), just above the choose line,
 // on every Home visit (Richard, 2026-11-16: the cropped banner hid
 // the stepping-stone pathway and the background scenery). It is the
-// same WELCOME-mat image, not the full cover again, and it is not a
-// button — the cover stays the only tap-to-enter version, for
-// first-time visitors. The choose line follows it, in Richard's
-// words (note 24, 'choose' not 'use'/'select').
+// same WELCOME-mat image, not the full cover again. Home cottage
+// pinch-to-zoom (Richard, 2026-11-28, with a screenshot of Home):
+// "This beautiful cottage does not let own zoom in." It had no
+// enlarge at all — a plain img. Now it is a button that pulls the
+// cottage up big, the same 1x–4x pinch treatment as the gazebo,
+// the garden first pic and the Map cottage: two fingers apart to
+// zoom in, together to zoom out, one finger drags when zoomed,
+// double-tap zooms to 2x or resets to 1x, single tap closes after
+// a 320 ms wait, backdrop/✕ closes at once. One tap to open,
+// pinch to zoom, tap to close — nothing else, so it stays simple
+// for mere mortals. The WelcomeCover door above stays tap-to-enter
+// and is untouched; only this Home cottage enlarges. The choose
+// line follows it, in Richard's words (note 24, 'choose' not
+// 'use'/'select').
 function WelcomeIntro() {
+  const [homeCottageZoomed, setHomeCottageZoomed] = useState(false);
+  const [homeCottageZoom, setHomeCottageZoom] = useState<GazeboZoomView>(GAZEBO_ZOOM_RESET);
+  const homeCottageGestureRef = useRef<null | {
+    touches: number; startDistance: number; startScale: number;
+    startMid: { x: number; y: number }; startPan: { x: number; y: number };
+    lastPoint: { x: number; y: number }; startPoint: { x: number; y: number };
+    startTime: number; moved: boolean;
+  }>(null);
+  const homeCottageTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const homeCottageLastTapRef = useRef(0);
+  const openHomeCottage = () => {
+    setHomeCottageZoom(GAZEBO_ZOOM_RESET);
+    setHomeCottageZoomed(true);
+  };
+  const closeHomeCottageZoom = () => {
+    if (homeCottageTapTimerRef.current) {
+      clearTimeout(homeCottageTapTimerRef.current);
+      homeCottageTapTimerRef.current = null;
+    }
+    setHomeCottageZoom(GAZEBO_ZOOM_RESET);
+    setHomeCottageZoomed(false);
+  };
+  const homeCottageZoomTouchStart = (e: TouchEvent<HTMLDivElement>) => {
+    if (homeCottageTapTimerRef.current) {
+      clearTimeout(homeCottageTapTimerRef.current);
+      homeCottageTapTimerRef.current = null;
+    }
+    const points = Array.from(e.touches).map((t) => ({ x: t.clientX, y: t.clientY }));
+    const [first, second] = points;
+    if (!first) return;
+    if (points.length === 2 && second) {
+      const mid = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+      homeCottageGestureRef.current = {
+        touches: 2, startDistance: gazeboPinchDistance(first, second), startScale: homeCottageZoom.scale,
+        startMid: mid, startPan: { x: homeCottageZoom.x, y: homeCottageZoom.y },
+        lastPoint: first, startPoint: first, startTime: Date.now(), moved: false,
+      };
+    } else if (points.length === 1) {
+      homeCottageGestureRef.current = {
+        touches: 1, startDistance: 0, startScale: homeCottageZoom.scale,
+        startMid: first, startPan: { x: homeCottageZoom.x, y: homeCottageZoom.y },
+        lastPoint: first, startPoint: first, startTime: Date.now(), moved: false,
+      };
+    }
+  };
+  const homeCottageZoomTouchMove = (e: TouchEvent<HTMLDivElement>) => {
+    const g = homeCottageGestureRef.current;
+    if (!g) return;
+    const points = Array.from(e.touches).map((t) => ({ x: t.clientX, y: t.clientY }));
+    const [first, second] = points;
+    if (g.touches === 2 && first && second) {
+      const distance = gazeboPinchDistance(first, second);
+      const mid = { x: (first.x + second.x) / 2, y: (first.y + second.y) / 2 };
+      const scale = gazeboPinchScale(g.startScale, g.startDistance, distance);
+      g.moved = true;
+      setHomeCottageZoom({
+        scale,
+        x: gazeboPanOffset(g.startPan.x + (mid.x - g.startMid.x), scale),
+        y: gazeboPanOffset(g.startPan.y + (mid.y - g.startMid.y), scale),
+      });
+    } else if (g.touches === 1 && first) {
+      if (Math.abs(first.x - g.startPoint.x) + Math.abs(first.y - g.startPoint.y) > 10) g.moved = true;
+      if (homeCottageZoom.scale > 1) {
+        const dx = first.x - g.lastPoint.x;
+        const dy = first.y - g.lastPoint.y;
+        setHomeCottageZoom((prev) => ({
+          scale: prev.scale,
+          x: gazeboPanOffset(prev.x + dx, prev.scale),
+          y: gazeboPanOffset(prev.y + dy, prev.scale),
+        }));
+      }
+      g.lastPoint = first;
+    }
+  };
+  const homeCottageZoomTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
+    const g = homeCottageGestureRef.current;
+    if (!g) return;
+    if (g.touches === 2 || e.touches.length > 0) {
+      homeCottageGestureRef.current = null;
+      return;
+    }
+    const wasTap = !g.moved && Date.now() - g.startTime < 500;
+    homeCottageGestureRef.current = null;
+    if (!wasTap) return;
+    const now = Date.now();
+    if (now - homeCottageLastTapRef.current < 350) {
+      homeCottageLastTapRef.current = 0;
+      setHomeCottageZoom((prev) => (prev.scale > 1 ? GAZEBO_ZOOM_RESET : { scale: 2, x: 0, y: 0 }));
+      return;
+    }
+    homeCottageLastTapRef.current = now;
+    homeCottageTapTimerRef.current = setTimeout(() => {
+      closeHomeCottageZoom();
+    }, 320);
+  };
+  const homeCottageZoomWheel = (e: WheelEvent<HTMLDivElement>) => {
+    setHomeCottageZoom((prev) => {
+      const scale = Math.min(GAZEBO_ZOOM_MAX, Math.max(GAZEBO_ZOOM_MIN, prev.scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+      return scale === 1 ? GAZEBO_ZOOM_RESET : { scale, x: gazeboPanOffset(prev.x, scale), y: gazeboPanOffset(prev.y, scale) };
+    });
+  };
   return (
     <div className="mb-5">
-      <img src={welcomeCottage} alt="A cottage in a sunrise field with a wooden front door, a welcome mat that says WELCOME, and a stepping-stone pathway." className="block h-auto w-full rounded-[var(--radius)] border-2 border-[var(--sun)]" />
+      <button type="button" onClick={openHomeCottage} aria-label="The cottage — tap to see it bigger" className="block w-full overflow-hidden rounded-[var(--radius)] border-2 border-[var(--sun)]">
+        <img src={welcomeCottage} alt="A cottage in a sunrise field with a wooden front door, a welcome mat that says WELCOME, and a stepping-stone pathway." className="block h-auto w-full" />
+      </button>
+      <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">Tap the cottage to see it bigger.</p>
+      {homeCottageZoomed && (
+        <div role="dialog" aria-label="The cottage, enlarged" className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/80 p-4" style={{ touchAction: "none" }} onClick={(e) => { if (e.target === e.currentTarget) closeHomeCottageZoom(); }} onTouchStart={homeCottageZoomTouchStart} onTouchMove={homeCottageZoomTouchMove} onTouchEnd={homeCottageZoomTouchEnd} onWheel={homeCottageZoomWheel}>
+          <div className="flex max-h-full flex-col items-center">
+            <div className="mb-2 flex w-full items-center justify-end gap-2">
+              <button type="button" onClick={closeHomeCottageZoom} aria-label="Close the enlarged cottage photo" className="rounded-full bg-white/90 px-4 py-2 font-bold text-[var(--text)]">✕ Close</button>
+            </div>
+            <img src={welcomeCottage} alt="Our cottage — enlarged" draggable={false} className="max-h-[75vh] w-auto max-w-full touch-none select-none rounded-[var(--radius)]" style={{ transform: `translate(${homeCottageZoom.x}px, ${homeCottageZoom.y}px) scale(${homeCottageZoom.scale})`, transformOrigin: "center center" }} />
+            <span className="mt-2 block text-center font-semibold text-white">Pinch with two fingers to zoom in, drag to look around, double-tap to reset. Tap anywhere to close.</span>
+          </div>
+        </div>
+      )}
       <p className="felt-soft mt-3 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--leaf-soft)] px-4 py-3 text-center font-bold leading-relaxed text-[var(--text)]" role="note">
         {WELCOME_CHOOSE_TEXT}
       </p>
@@ -7276,11 +7401,12 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf }: {
           right after the tab buttons at the front of Home, before
           the cottage. The WelcomeCover keeps it too, unchanged. */}
       <p className="mb-3 text-center font-display text-xl font-bold text-[var(--accent)]">We are so Happy you are here</p>
-      {/* Home instruction (Richard, 2026-11-27): one short line for a
-          first-time visitor, right after the welcome line and above
-          the Home buttons — tap a tab, then scroll down a wee bit
-          for help. Richard's exact words. */}
-      <p className="mb-3 text-center text-base font-semibold leading-relaxed text-[var(--text)]">Just tap a tab, scroll down a wee bit for help</p>
+      {/* Home instruction (Richard, 2026-11-27, reworded 2026-11-28):
+          one short line for a first-time visitor, right after the
+          welcome line and above the Home buttons — tap a tab above,
+          then scroll down a wee bit for help with that topic.
+          Richard's exact words, kept simple for mere mortals. */}
+      <p className="mb-3 text-center text-base font-semibold leading-relaxed text-[var(--text)]">Just tap a tab (above) then scroll down a wee bit for help with that topic.</p>
       <WelcomeIntro />
       {/* The true message (Richard, 2026-11-13, rephrased
           2026-11-23): after the cottage — just the one paragraph.

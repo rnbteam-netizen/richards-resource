@@ -62,9 +62,9 @@ test("the gazebo calls it background tones, not music, and shows no instrument l
   assert.ok(sound.includes('return { type: "sine", gain: 0.06 };'), "the three tones must share one soft bell-like voice, quiet");
 });
 
-test("the bell is unchanged — still the higher 2093 Hz bell Richard liked", () => {
-  assert.ok(sound.includes("GAZEBO_BELL_FREQUENCIES_HZ: [number, number, number] = [2093, 3136, 4186]"),
-    "the tiny bell must still strike at 2093 Hz");
+test("the bell is unchanged — still the higher 3136 Hz bell Richard liked", () => {
+  assert.ok(sound.includes("GAZEBO_BELL_FREQUENCIES_HZ: [number, number, number] = [3136, 4704, 6272]"),
+    "the tiny bell must still strike at 3136 Hz");
   assert.ok(sound.includes("GAZEBO_BELL_GAIN = 0.07"), "the bell must stay soft");
 });
 

@@ -6613,7 +6613,7 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
     // Bell when the gazebo is selected from the tree
     // (Richard, 2026-11-29): "Would be nice, if I select
     // the gazebo from the tree, I hear the bell." One ring
-    // of the same tiny 2093 Hz bell, in the tap itself, so
+    // of the same tiny 3136 Hz bell, in the tap itself, so
     // it is heard. Only the gazebo — no other stop rings
     // it. The mindful-break / top-nav route to the gazebo
     // comes through here too, so it rings on arrival there

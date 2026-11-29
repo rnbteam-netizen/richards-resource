@@ -26,9 +26,9 @@ const sound = readFileSync(path.join(root, "client", "src", "sound.ts"), "utf8")
 const garden = src.slice(src.indexOf("function LifeGardenPage("), src.indexOf("function GardenMapPage("));
 const map = src.slice(src.indexOf("function GardenMapPage("), src.indexOf("function CozyRoomVisual"));
 
-test("the bell is higher — 2093 Hz, not 1568 Hz", () => {
-  assert.ok(sound.includes("GAZEBO_BELL_FREQUENCIES_HZ: [number, number, number] = [2093, 3136, 4186]"),
-    "the tiny bell must strike at 2093 Hz (C7), harmonics 3136 and 4186 Hz");
+test("the bell is higher — 3136 Hz, not 2093 Hz", () => {
+  assert.ok(sound.includes("GAZEBO_BELL_FREQUENCIES_HZ: [number, number, number] = [3136, 4704, 6272]"),
+    "the tiny bell must strike at 3136 Hz (G7), harmonics 4704 and 6272 Hz");
   assert.ok(sound.includes("GAZEBO_BELL_GAIN = 0.07"), "the higher bell must stay soft — same gain 0.07");
   assert.ok(sound.includes("GAZEBO_BELL_DURATION_MS = 2400"), "the higher bell must still fade over about 2.4 seconds");
 });

@@ -110,15 +110,15 @@ export const SLOT_TONE_SPECS: Record<SlotSoundKind, { frequencyHz: number; durat
 // thermometer fills, never on an ordinary tap.
 // Gazebo bell (Richard, 2026-11-28): a tiny bell, not the big
 // carnival bell. Higher and softer than the Happy Button bell —
-// one strike at 2093 Hz (C7 — raised a clear step from 1568 Hz
-// on 2026-11-28, Richard: "the pitch on the bell needs to be
-// higher") with quiet harmonics (3136, 4186 Hz), gains about
-// half the carnival bell's, ringing together for about 2.4
+// one strike at 3136 Hz (G7 — raised again on 2026-11-29, from
+// 2093 Hz, Richard: "it was a tiny bell in my yoga class and
+// higher pitched") with quiet harmonics (4704, 6272 Hz), gains
+// about half the carnival bell's, ringing together for about 2.4
 // seconds, then fading — like the small bell at the end of a
 // yoga session. It plays only when the visitor taps
 // "Ring the bell" in the gazebo, never on its own, never on a
 // loop, and never when the gazebo opens.
-export const GAZEBO_BELL_FREQUENCIES_HZ: [number, number, number] = [2093, 3136, 4186];
+export const GAZEBO_BELL_FREQUENCIES_HZ: [number, number, number] = [3136, 4704, 6272];
 export const GAZEBO_BELL_DURATION_MS = 2400;
 export const GAZEBO_BELL_GAIN = 0.07;
 // Bell every minute (Richard, 2026-11-28): "the bell is very

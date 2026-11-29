@@ -12,7 +12,7 @@
 //      a wee bit" — under the diagram before you tap, and
 //      again right under the stop you tapped, where you land,
 //      because the stop opens below its button.
-//   2. Selecting the gazebo stop rings the tiny 2093 Hz bell
+//   2. Selecting the gazebo stop rings the tiny 3136 Hz bell
 //      once, in the tap itself. Only the gazebo — no other
 //      stop rings it.
 // Source-level tests.
@@ -75,9 +75,9 @@ test("selecting the gazebo from the tree rings the tiny bell once — and only t
     "openStop must guard the bell with id === 'gazebo'");
   const bellCalls = [...openStop.matchAll(/sounds\.playGazeboBell\(\)/g)];
   assert.equal(bellCalls.length, 1, "openStop must ring the bell exactly once");
-  // It is the same tiny bell — 2093 Hz, Web Audio, no file.
-  assert.ok(sound.includes("GAZEBO_BELL_FREQUENCIES_HZ: [number, number, number] = [2093, 3136, 4186]"),
-    "the bell must still be the tiny 2093 Hz bell");
+  // It is the same tiny bell — 3136 Hz, Web Audio, no file.
+  assert.ok(sound.includes("GAZEBO_BELL_FREQUENCIES_HZ: [number, number, number] = [3136, 4704, 6272]"),
+    "the bell must still be the tiny 3136 Hz bell");
   assert.ok(openStop.includes("sounds.prepareAudio()"),
     "the bell must be prepared in the tap, so it is actually heard on a phone");
   // No other stop rings it: the guard is the only bell call

@@ -32,8 +32,8 @@ const gazebo = src.slice(gazeboStart, gazeboEnd === -1 ? gazeboStart + 14000 : g
 test("the gazebo bell is a small Web Audio bell, not the big carnival bell and not a file", () => {
   // A bell of its own, softer and higher than the Happy Button's
   // big carnival bell (1046 Hz, gain 0.14, about 1.2 seconds).
-  assert.ok(sound.includes("GAZEBO_BELL_FREQUENCIES_HZ: [number, number, number] = [2093, 3136, 4186]"),
-    "the gazebo bell must be a high, gentle strike — 2093 Hz with quiet harmonics (raised from 1568 Hz, Richard 2026-11-28: the pitch needs to be higher)");
+  assert.ok(sound.includes("GAZEBO_BELL_FREQUENCIES_HZ: [number, number, number] = [3136, 4704, 6272]"),
+    "the gazebo bell must be a high, gentle strike — 3136 Hz with quiet harmonics (raised from 2093 Hz, Richard 2026-11-29: a tiny bell in his yoga class, higher pitched)");
   assert.ok(sound.includes("GAZEBO_BELL_DURATION_MS = 2400"),
     "the tiny bell must ring for about 2.4 seconds, longer and softer than the carnival bell");
   assert.ok(sound.includes("GAZEBO_BELL_GAIN = 0.07"),

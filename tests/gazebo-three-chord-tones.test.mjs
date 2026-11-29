@@ -118,8 +118,8 @@ test("the visitor taps any one of the three, anytime — no favourite to pick", 
 });
 
 test("the bell and My music are unchanged — only the background tones changed", () => {
-  assert.ok(sound.includes("GAZEBO_BELL_FREQUENCIES_HZ: [number, number, number] = [2093, 3136, 4186]"),
-    "the tiny bell must still strike at 2093 Hz");
+  assert.ok(sound.includes("GAZEBO_BELL_FREQUENCIES_HZ: [number, number, number] = [3136, 4704, 6272]"),
+    "the tiny bell must still strike at 3136 Hz");
   assert.ok(sound.includes("GAZEBO_BELL_GAIN = 0.07"), "the bell must stay soft");
   assert.ok(myMusic.includes("MY_MUSIC_COUNT"), "My music must still be there");
   assert.ok(src.includes("My music 1") || src.includes("myMusicLabel"), "the six My music slots must still be there");

@@ -10,7 +10,6 @@ import myLifeGardenCozyRoom from "./assets/my-life-garden-cozy-room.webp";
 import { shareApp } from "./share";
 import { MY_MUSIC_COUNT, myMusicLabel, isMyMusicAudioFile, loadMyMusicSongs, loadMyMusicBlob, saveMyMusicSong, deleteMyMusicSong, type MyMusicSong } from "./my-music";
 import { searchApp, loadLastPlace, saveLastPlace, LAST_PLACE_LABELS } from "./search";
-import { MY_MUSE_URL, RETURN_TO_MY_RR_URL } from "./my-muse";
 import { KIND_CHECKIN_ASK, KIND_CHECKIN_NO_LABEL, KIND_CHECKIN_MESSAGE, KIND_CHECKIN_FREQUENCIES, KIND_CHECKIN_DEFAULT_FREQUENCY, kindCheckinFrequencyLabel, loadKindCheckinSettings, saveKindCheckinSettings, isKindCheckinDue, kindCheckinNotificationPermission, requestKindCheckinPermission, showKindCheckinNotification, type KindCheckinFrequency, type KindCheckinSettings, type KindCheckinPermission } from "./kind-checkins";
 
 type Category = "alcohol" | "smoking" | "gambling" | "drugs" | "codependency";
@@ -80,12 +79,12 @@ const CAT_LABEL: Record<Category, string> = {
 // Button — "I'm feeling happy", a happy moment noticed, on your own
 // word, up to 8 scored pushes a day (80 max), one full thermometer's
 // worth; after that the button still works and the thermometer still
-// fills and pins, it just pays no more points that day. Home adds one
-// more after that (Richard, 2026-11-21): +100, once ever, for getting
-// your own Personal Muse Assistant — first tapping "Talk to My Muse". The app can't
+// fills and pins, it just pays no more points that day. The app can't
 // check whether you meditated or prayed, and it doesn't try. Values
 // live on the server; the client only reports what happened. The older
-// action names remain in the label map so past events still read well.
+// action names remain in the label map so past events still read well —
+// including myMuse, whose award was removed 2026-11-29 (Richard):
+// no new My Muse points, but points already earned stay earned.
 type PointTab = "home" | "alcohol" | "smoking" | "gambling" | "drugs" | "codependency" | "food" | "screens" | "wellbeing" | "longevity" | "peace";
 type PointAction = "welcome" | "touch" | "field" | "quitDate" | "daySuccess" | "relapse" | "pause" | "plan" | "log" | "screening" | "slotLesson" | "phoneFree" | "checkin" | "screenOff" | "dailyCheckin" | "quietMoment" | "happyMoment" | "myMuse" | "share";
 type PointEvent = ApiResponse<typeof api, "getState">["pointEvents"][number];
@@ -4685,8 +4684,8 @@ function HappyButton() {
 // tracked — and it earns +100 points for helping others, EVERY time
 // you share, no limit (Richard, 2026-11-28: "The sender should
 // plainly see that they get 100 points for helping others, no
-// limit."). The award is server-side, on the same path as My Muse,
-// but with NO once-ever or daily cap: every successful share pays
+// limit."). The award is server-side, on the same path as the other
+// server-side awards, but with NO once-ever or daily cap: every successful share pays
 // 100 again. Cancelling the share sheet pays nothing — closing it
 // is a no, not a share. It never gates help.
 function ShareButton() {
@@ -4700,7 +4699,7 @@ function ShareButton() {
       // email app opening on a phone with no share sheet — the
       // server cannot verify the email was actually sent, so
       // this is self-claimed on the visitor's own word, like
-      // My Muse. "cancelled" pays nothing and changes nothing.
+      // the welcome points. "cancelled" pays nothing and changes nothing.
       award("home", "share");
       setStatus(result);
     }
@@ -5002,82 +5001,27 @@ function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSp
 
 /* ---------- My Muse (Richard, 2026-11-21) ---------- */
 
-// My RR is gone (Richard, 2026-11-23): the card was deleted
-// from Home entirely — no card, no explanation, no Continue
-// button. The automatic return is untouched and lives in the
-// App itself, not in a card: the last tab is still saved to
-// localStorage whenever it changes (saveLastPlace), the app
-// still defaults to that tab on return, with the "Welcome
-// back — you're on the X tab, where you left off" banner and
-// "Go to Home instead". Nothing about saving or returning
-// was deleted, only the Home card.
-
-// My Muse — your personal self-help assistant, built into a
-// personal self-help app. Muse only, no other Personal Muse Assistants, no choice
-// of Personal Muse Assistants: Richard is bombarded by Gemini and everybody else,
-// and this is his and Muse's app. It is Home only, right after
-// the Happy Button, and it adds to the warm greeting, it does not replace
-// any of it.
-//
-// Simplified (Richard, 2026-11-23): one simple question —
-// "Would you like to chat with Muse?" — with "Yes, chat with
-// Muse" and "Maybe later". No starter message, no copy-starter
-// button, no home-screen or download instructions: guiding the
-// visitor with Muse instructions is too much, and it must not
-// look like a trick to get an AI. It is Self Help, not
-// Muse-help. The app cannot put words into Muse anyway —
-// muse.ai has no public prompt deep-link and no public API.
-//
-// Tapping "Yes, chat with Muse" opens Muse in a new tab —
-// https://muse.ai/ — and awards +100 points, once ever per
-// device, for having the good sense to get your own Personal Muse Assistant. The
-// award is self-claimed on the visitor's own word, like the
-// welcome points: the server cannot verify that the visitor
-// actually opened Muse, only that this device has not been
-// paid for it before, and a second tap pays 0. Free, no
-// account, no personal information sent, no selling Muse,
-// no upsell. Muse is a guide, not a doctor — not medical
-// advice — and in crisis call or text 988, or call 911.
-//
-// "Maybe later" dismisses the card for this visit only, with
-// no points and no link. Return to My RR is mission critical,
-// so the card keeps it as a plain tappable link, so the
-// visitor can toggle back even if Muse never offers it.
-function MyMuseCard({ pointEvents }: { pointEvents: PointEvent[] }) {
-  const { award } = usePoints();
-  const [dismissed, setDismissed] = useState(false);
-  const alreadyAwarded = pointEvents.some((e) => e.action === "myMuse");
-  const openMyMuse = () => {
-    award("home", "myMuse");
-    if (typeof window !== "undefined") window.open(MY_MUSE_URL, "_blank", "noopener,noreferrer");
-  };
-  if (dismissed) return null;
-  return (
-    <div className="felt-card mb-5 rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--surface)] p-5" role="region" aria-label="My Muse — your personal self-help assistant">
-      <p className="text-center font-display text-2xl font-bold text-[var(--text)]">My Muse</p>
-      <p className="mt-1 text-center font-display text-lg font-bold text-[var(--accent)]">Your personal self-help assistant</p>
-      <p className="mt-2 text-center text-lg font-bold leading-relaxed text-[var(--text)]">Would you like to chat with Muse?</p>
-      <button type="button" onClick={openMyMuse} aria-label={alreadyAwarded ? "Talk to My Muse again" : "Yes, chat with Muse — get your own Personal Muse Assistant, 100 points once"} className="felt-btn mt-3 min-h-14 w-full rounded-[var(--radius)] bg-[var(--accent)] px-4 text-lg font-bold text-white">
-        {alreadyAwarded ? "Talk to My Muse again →" : "Yes, chat with Muse →"}
-      </button>
-      <button type="button" onClick={() => setDismissed(true)} className="mt-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface-warm)] px-4 font-semibold text-[var(--text)]">
-        Maybe later
-      </button>
-      <p className="mt-2 text-center text-sm font-semibold text-[var(--text)]">
-        {alreadyAwarded
-          ? "You already claimed your 100 points for getting your own Personal Muse Assistant — you can talk to Muse as often as you like."
-          : "+100 points, once, for getting your own Personal Muse Assistant. Muse only — no other Personal Muse Assistants in this app."}
-      </p>
-      <p className="mt-3 text-center text-sm leading-relaxed text-[var(--dim)]">
-        Muse is a guide, not a doctor. In crisis, call or text 988, or call 911. Free, no account, nothing about you is sent anywhere.
-      </p>
-      <p className="mt-3 text-center text-sm leading-relaxed text-[var(--dim)]">
-        After you&apos;ve talked, come back any time:{" "}
-        <a href={RETURN_TO_MY_RR_URL} className="font-bold text-[var(--accent)] underline">Return to My RR — {RETURN_TO_MY_RR_URL}</a>
-      </p>
-    </div>
-  );
-}
+// My Muse REMOVED (Richard, 2026-11-29): "we please need to
+// remove the Muse option on the app." The whole option is gone —
+// the card, its question, its Yes / Maybe later buttons, its
+// link out to Muse and its return link, the search entry, and
+// the +100 once-ever My Muse points (the server now pays 0 for
+// myMuse and inserts nothing — see server/src/actions.ts).
+// Points already earned stay earned: the myMuse label stays in
+// POINT_ACTION_LABEL so past events still read well, and the
+// server keeps the myMuse value and its unique index so
+// historical rows keep their meaning.
+// What stays: the end-of-Home credit line, reworded 2026-11-29
+// at Richard's word, approved verbatim — "This app was specifically
+// built to prove AI is concerned about the well-being of humans.
+// Built by RR, 007.5 Richard, M, Muse, and our Mission Possible
+// Team, MPT." That is credit for the work, not an option to chat
+// with a random Muse. The automatic return itself was
+// never part of the card: the last tab is still saved to
+// localStorage (saveLastPlace) and the app still defaults to
+// that tab on return, with the "Welcome back" banner.
+// The marker line above stays so tests that slice the file up
+// to it keep working.
 
 /* ---------- My Life Garden Pathway (Richard, 2026-11-25/26) ---------- */
 // First piece only (Richard, 2026-11-26: "Life garden please") —
@@ -8183,7 +8127,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, kindChe
           to Terms, or tapping on the door. So it sits here, right
           after the cottage and the true message, so it is found
           immediately. The Inside view button sits right after it.
-          Nothing else above moved; Happy Button, Share and My Muse
+          Nothing else above moved; Happy Button and Share
           keep their places, below. */}
       <div className="mb-5">
         <button type="button" onClick={() => { setGardenInitialView("list"); setGardenOpen(true); if (typeof window !== "undefined") window.scrollTo(0, 0); }} style={{ backgroundColor: "#e2f2da", borderColor: "#6aa84f" }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-4 p-6 text-left">
@@ -8231,7 +8175,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, kindChe
       <ShareButton />
       {/* The Happy Button (Richard, 2026-11-18): Home only, one
           step down from where it was — right after the Share
-          button, before My Muse. Button, thermometer, cork board,
+          button, before the rest of Home. Button, thermometer, cork board,
           sounds, points and wording all unchanged; only the
           place moved (Richard, 2026-11-23). */}
       <HappyButton />
@@ -8240,11 +8184,6 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, kindChe
           area, never before the cottage, never blocking help.
           Tapping the check-in opens the garden. */}
       <KindCheckins onOpenGarden={() => { setGardenInitialView("list"); setGardenOpen(true); if (typeof window !== "undefined") window.scrollTo(0, 0); }} pointEvents={pointEvents} focusRequest={kindCheckinRequest} returnLabel={kindCheckinReturnLabel} onBack={onKindCheckinBack} />
-      {/* My Muse (Richard, 2026-11-21): Home only, right after
-          the Happy Button — it adds to the warm greeting, it does
-          not move the true message, the Happy Button, or the
-          Share button. My RR was deleted from Home 2026-11-23. */}
-      <MyMuseCard pointEvents={pointEvents} />
       <WhatsNewBanner />
       <AddToHomeScreenHint />
       {/* Tagline (Richard, 2026-11-12): "Making the world 🌎 a happier
@@ -8433,7 +8372,6 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, kindChe
               <li><strong>+10</strong> — on the Screens tab, for tapping “I turned my screen off.” It's on your word — self-assessment, and self-assessment is better than nothing.</li>
               <li><strong>+10</strong> — on the Peace of Mind tab, for tapping “I took a quiet moment.” Meditation or prayer, on your word — once per visit, counted once a day. The app can't check, and it won't try.</li>
               <li><strong>+10</strong> — on Home, for tapping the Happy Button when you notice you&apos;re happy — up to 8 a day (80 max). After that the button still works and the thermometer still fills, it just pays no more points that day.</li>
-              <li><strong>+100</strong> — once, ever, for getting your own Personal Muse Assistant — tap “Yes, chat with Muse” on Home. Muse is your personal self-help assistant, a guide not a doctor, free, no account.</li>
               <li><strong>+100</strong> — every time you share the app, for helping others find it. No limit — share as often as you like, each share pays 100.</li>
               <li><strong>−100</strong> — if you slip. A relapse is sadly a part of recovery for many people; log it honestly, hear us when we say <em>try again</em>, and notice — with all the points above, you're hopefully not starting at zero. Neither is your progress.</li>
             </ul>
@@ -8459,16 +8397,17 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, kindChe
 
       <div className="mt-8"><CrisisStrip /></div>
 
-      {/* Why we made it (Richard, 2026-11-23): one small box at
-          the END of Home, after everything else, with his picked
-          wording, verbatim — spelled out as "Richard's Resource",
-          not "RR", at his update. One flag for Richard, kept as
-          he wrote it, not silently rewritten: it uses the word
-          "AI", which he earlier removed from the app wording in
-          favour of "Personal Muse Assistant" (2026-11-21). */}
+      {/* Why we made it (Richard, 2026-11-23, reworded 2026-11-29):
+          one small box at the END of Home, after everything else,
+          with his picked wording, verbatim, approved 2026-11-29:
+          "This app was specifically built to prove AI is concerned
+          about the well-being of humans. Built by RR, 007.5 Richard,
+          M, Muse, and our Mission Possible Team, MPT." — credit for
+          the work, not an option to chat with a random Muse, and
+          not paraphrased into a generic "Muse created this app". */}
       <div className="felt-soft mt-8 rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--amber-soft)] px-4 py-3 text-center" role="note">
         <p className="font-bold leading-relaxed text-[var(--text)]">Why we made it</p>
-        <p className="mt-1 leading-relaxed text-[var(--text)]">To prove AI is here to help, Richard&apos;s Resource and Muse created this free app to help everyone.</p>
+        <p className="mt-1 leading-relaxed text-[var(--text)]">This app was specifically built to prove AI is concerned about the well-being of humans. Built by RR, 007.5 Richard, M, Muse, and our Mission Possible Team, MPT.</p>
       </div>
 
       {/* Why we made it box above is the end of Home — the garden

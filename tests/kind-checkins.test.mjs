@@ -154,7 +154,7 @@ test("the card sits on Home after the Happy Button, never blocking help or gatin
   const home = src.slice(src.indexOf("function HomePage("));
   assert.ok(home.indexOf("<HappyButton />") !== -1, "Home must have the Happy Button");
   assert.ok(home.indexOf("<KindCheckins") > home.indexOf("<HappyButton />"), "the card must sit after the Happy Button");
-  assert.ok(home.indexOf("<KindCheckins") < home.indexOf("<MyMuseCard"), "the card must sit before My Muse, in the Share / Happy Button area");
+  assert.ok(home.indexOf("<KindCheckins") < home.indexOf("<WhatsNewBanner />"), "the card must sit before the rest of Home, in the Share / Happy Button area");
 });
 
 test("search: 'check in', 'check-in', 'kind', 'notifications' find Kind check-ins first", () => {

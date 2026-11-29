@@ -54,13 +54,15 @@ export const deviceIdSchema = z.string().uuid();
 // day pays 0 but still fills the thermometer on the phone. The cap is
 // count-based, not existence-based, because the client alone cannot
 // count reliably: getState only returns the last 30 point events.
-// My Muse (Richard, 2026-11-21): +100, ONCE per device, for having
-// the good sense to get your own Personal Muse Assistant — first tapping "Talk to My Muse"
-// on Home. Self-claimed on the visitor's own word, like welcome:
-// the server cannot (and does not try to) verify that the visitor
-// actually opened Muse, only that this device has not been paid
-// for it before. A second tap pays 0. No day is needed — it is
-// once ever, not once a day.
+// My Muse REMOVED (Richard, 2026-11-29): "we please need to
+// remove the Muse option on the app." It used to pay +100, ONCE
+// per device, for getting your own Personal Muse Assistant.
+// No new myMuse awards: awardPoints below returns 0 and
+// inserts nothing for it. Points already earned stay earned —
+// the myMuse value stays in pointActionEnum and POINT_VALUES,
+// and the points_my_muse_uidx index stays, so historical rows
+// keep their meaning and still render (the client keeps the
+// myMuse label for the same reason).
 // Check in (Richard, 2026-11-29): +50, up to 4 times a day
 // (200 max a day from checking in), for tapping "Check in"
 // at the top of the app or finding "Kind check-ins" in
@@ -87,7 +89,7 @@ export const deviceIdSchema = z.string().uuid();
 // share pays 100 just like the first. The plain consequence:
 // tapping Share repeatedly earns repeatedly — Richard said no
 // limit, so that is what is built. The award is self-claimed
-// on the visitor's own word, like myMuse: the server can verify
+// on the visitor's own word, like welcome: the server can verify
 // only that the share sheet completed (or the email app opened),
 // not that anyone actually received or opened the share.
 // The older action values stay only so historical rows keep their meaning.
@@ -109,7 +111,7 @@ export const POINT_VALUES: Record<z.infer<typeof pointActionEnum>, number> = {
   dailyCheckin: 100,
   quietMoment: 10,
   happyMoment: 10,
-  myMuse: 100,
+  myMuse: 0, // historical only — removed 2026-11-29: never awarded again; awardPoints refuses myMuse before any insert, so this is never paid. Kept so past rows keep their action name.
   share: 100,
 };
 
@@ -275,11 +277,11 @@ export async function awardPoints(
     }
   }
   if (args.action === "myMuse") {
-    // Once ever per device (Richard, 2026-11-21): +100 for getting
-    // your own Personal Muse Assistant. No day — a second tap, any day, pays 0.
-    if (await exists(db, `SELECT 1 FROM points WHERE device_id = $1 AND action = 'myMuse' LIMIT 1`, [deviceId])) {
-      return { ok: true as const, points: 0, already: true };
-    }
+    // Removed (Richard, 2026-11-29): the Muse option is gone,
+    // so no new myMuse award — 0 points, nothing inserted, and
+    // no error for a stale client still sending it. Points
+    // already earned stay earned; historical rows are untouched.
+    return { ok: true as const, points: 0, already: true };
   }
   if (args.action === "quitDate") {
     if (!day) throw new Error("awardPoints: quitDate requires the quit date as `day`");
@@ -343,10 +345,12 @@ export async function awardPoints(
   // inserts (check-then-insert is not atomic). The partial unique
   // indexes in drizzle/0001_public.sql (points_once_per_day_uidx
   // for quitDate/dailyCheckin/quietMoment/daySuccess/relapse, and
-  // points_welcome_uidx for welcome and points_my_muse_uidx for
-  // myMuse, both once-ever with day NULL) make the
-  // database itself reject the second insert with 23505, and that
-  // loser is reported as already-paid instead of a 500. The
+  // points_welcome_uidx for welcome, both once-ever with day NULL)
+  // make the database itself reject the second insert with 23505,
+  // and that loser is reported as already-paid instead of a 500.
+  // points_my_muse_uidx stays in the schema for the same reason
+  // even though no new myMuse award is made any more (removed
+  // 2026-11-29): it guards the historical rows. The
   // The checkin 4-a-day cap is count-based in exactly the same
   // way as happyMoment, and for the same reason has no unique
   // index. The happyMoment 8-a-day cap is count-based, not unique — it has

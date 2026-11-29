@@ -75,5 +75,9 @@ test("the in-page Back buttons are untouched", () => {
   // new button is the bottom-of-scrolling way home, not a
   // replacement for them.
   assert.ok(src.includes('backLabel = "← Back to Home"'), "GardenMapPage must keep its Back to Home default");
-  assert.ok(src.includes("Return to My RR"), "the My Muse return link must be untouched");
+  // (The old "Return to My RR" link went with the My Muse
+  // option, removed 2026-11-29 — the automatic return itself
+  // is untouched: the last tab is still saved and restored.)
+  assert.ok(src.includes("Welcome back"), "the automatic return banner must be untouched");
+  assert.ok(src.includes("saveLastPlace"), "the last tab must still be saved for the return");
 });

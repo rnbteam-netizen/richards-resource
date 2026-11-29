@@ -48,8 +48,11 @@ export const logs = pgTable("logs", {
 // deliberately no unique index for it below. +10 quietMoment
 // (Peace of Mind "I took a quiet moment", self-claimed, once per day,
 // 2026-11-12). +100 myMuse (Home "My Muse", 2026-11-21): once ever
-// per device, for getting your own Personal Muse Assistant — first tapping "Talk to My
-// Muse". +100 share (Home "Share", 2026-11-28): NO LIMIT, every
+// per device, for getting your own Personal Muse Assistant.
+// REMOVED 2026-11-29 (Richard): no new myMuse awards —
+// awardPoints pays 0 and inserts nothing — but the value, the
+// unique index and historical rows stay, so points already
+// earned stay earned. +100 share (Home "Share", 2026-11-28): NO LIMIT, every
 // successful share pays 100 again — Richard's word, "no limit".
 // Deliberately no unique index for share below: a second share
 // must insert, not be rejected. +10 happyMoment (Home "Happy Button", 2026-11-18):

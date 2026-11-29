@@ -186,8 +186,9 @@ test("Return to last place: the app defaults to it, with a clear way back to Hom
   // Points are untouched by the search / My RR build: the search
   // module itself adds no award action. (My Muse and its +100
   // once-ever myMuse award arrived in the next piece, 2026-11-21,
-  // and are pinned in tests/my-muse.test.mjs — this old guard
-  // used to forbid them, and was updated when that piece landed.)
+  // and were removed again 2026-11-29 — the removal, and the
+  // server paying 0 for myMuse, are pinned in
+  // tests/my-muse.test.mjs.)
   assert.ok(!searchSrc.includes("happyMoment") && !searchSrc.includes("myMuse"),
     "the search / last-place module must not add a points action");
 });

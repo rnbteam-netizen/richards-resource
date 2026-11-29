@@ -6,10 +6,11 @@
 // of a session, to mark a quiet moment in the gazebo. Music was
 // deliberately not added — copyright — so the bell stands alone.
 // Web Audio only, generated on the spot, no audio file, no
-// download, no music. It only rings when tapped — never on its
-// own, never when the gazebo opens, never on a loop — and it
-// follows the phone's volume and silent switch, like every
-// other sound in the app. Source-level tests.
+// download, no music. It rings when tapped, and once when the
+// gazebo is selected from the tree (Richard, 2026-11-29) —
+// never on load, never on a loop — and it follows the phone's
+// volume and silent switch, like every other sound in the app.
+// Source-level tests.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -69,31 +70,41 @@ test("the enlarged gazebo view has the bell too, and ringing it does not close t
   assert.ok(enlarged.includes("onTouchEnd={(e) => e.stopPropagation()}"), "the enlarged bell must stop its touch-end reaching the dialog");
 });
 
-test("the bell only rings when tapped — never on its own, never when the gazebo opens, never on a loop", () => {
-  // Three call sites only: the panel button and the enlarged-view
-  // button, both inside a tap handler, plus the opt-in
-  // every-minute interval (Richard, 2026-11-28) — nothing else
-  // plays it.
+test("the bell rings when tapped, once when the gazebo is selected from the tree — never on load, never on a loop", () => {
+  // Four call sites only: the panel button and the enlarged-view
+  // button, both inside a tap handler, the opt-in every-minute
+  // interval (Richard, 2026-11-28), and the tree selection in
+  // openStop (Richard, 2026-11-29) — nothing else plays it.
   const calls = [...src.matchAll(/sounds\.playGazeboBell\(\)/g)];
-  assert.equal(calls.length, 3, "playGazeboBell must be called from exactly three places — the panel button, the enlarged-view button, and the opt-in every-minute interval");
+  assert.equal(calls.length, 4, "playGazeboBell must be called from exactly four places — the panel button, the enlarged-view button, the opt-in every-minute interval, and the gazebo tree selection");
   for (const call of calls) {
     const around = src.slice(Math.max(0, call.index - 200), call.index);
-    assert.ok(around.includes("onClick") || around.includes("setInterval"), "each bell ring must come from a tap handler or the opt-in every-minute interval");
+    assert.ok(around.includes("onClick") || around.includes("setInterval") || around.includes('id === "gazebo"'), "each bell ring must come from a tap handler, the opt-in every-minute interval, or the gazebo tree selection");
   }
-  // No autoplay: no effect or open-handler plays it on its own.
-  assert.ok(!src.includes("useEffect") || !/useEffect\([^)]*playGazeboBell/s.test(src),
-    "no effect may ring the bell");
+  // No autoplay on load: no effect or timer plays it on its
+  // own. The tree selection rings it from openStop, which is
+  // only ever called from a tap — or from the gazebo-request
+  // effect, which itself only fires after a tap bumped the
+  // request — never on load.
   assert.ok(!/setTimeout\([^)]*playGazeboBell/.test(src), "no timer may ring the bell");
   // The only loop is the opt-in every-minute one, guarded by
   // the toggle and by still being in the gazebo — see the
-  // gazebo-music tests for the full check.
-  const intervals = [...src.matchAll(/setInterval\([\s\S]*?playGazeboBell\(\)/g)];
+  // gazebo-music tests for the full check. Count it by
+  // looking just after each setInterval, not with a
+  // file-spanning match: an interval early in the file
+  // (the breathing timer) would otherwise "reach" a bell
+  // call hundreds of lines later and count as a second loop.
+  const intervals = [...src.matchAll(/setInterval/g)].filter((m) => src.slice(m.index, m.index + 300).includes("playGazeboBell()"));
   assert.equal(intervals.length, 1, "there must be exactly one bell interval — the opt-in every-minute one");
-  // Opening the gazebo must not ring it: the openers only open
-  // the Map and bump the gazebo request.
+  // openGazebo itself does not ring the bell directly — the
+  // ring comes from openStop, when the gazebo stop is
+  // selected on the Map. That is the rule now (Richard,
+  // 2026-11-29): selecting the gazebo from the tree rings
+  // it once; opening the gazebo any other way, without a
+  // tree selection, does not.
   const openAt = src.indexOf("const openGazebo");
   assert.ok(openAt !== -1, "there must be an openGazebo opener");
-  assert.ok(!src.slice(openAt, openAt + 600).includes("playGazeboBell"), "opening the gazebo must not ring the bell");
+  assert.ok(!src.slice(openAt, openAt + 600).includes("playGazeboBell"), "openGazebo must not ring the bell directly — the ring comes from the tree selection");
   // The bell follows the phone's volume and silent switch, like
   // every other sound — the panel says so in the sound file's
   // own header, and the engine plays at the phone's volume.

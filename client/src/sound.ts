@@ -366,9 +366,11 @@ class AppSounds {
   // a tiny yoga bell to mark a quiet moment at the end of a
   // mindful break. Web Audio only, no audio file, no copyright.
   // Tap-only: the caller plays it from the "Ring the bell" tap,
-  // never on load, never on opening the gazebo — unless the
-  // visitor turns on "Ring the bell every minute", when it rings
-  // once a minute, spaced apart, while they stay in the gazebo.
+  // and once when the gazebo is selected from the tree
+  // (Richard, 2026-11-29) — never on load, never on a loop —
+  // unless the visitor turns on "Ring the bell every minute",
+  // when it rings once a minute, spaced apart, while they stay
+  // in the gazebo.
   playGazeboBell(): void {
     this.playTone(GAZEBO_BELL_FREQUENCIES_HZ[0], GAZEBO_BELL_DURATION_MS, "sine", GAZEBO_BELL_GAIN);
     this.playTone(GAZEBO_BELL_FREQUENCIES_HZ[1], 1800, "sine", 0.035);

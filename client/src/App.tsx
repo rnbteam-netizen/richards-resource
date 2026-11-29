@@ -6171,6 +6171,16 @@ function gardenMapBranchStarted(
 // no image is involved — the static garden first pic
 // (my-life-garden.webp) cannot change, and is untouched.
 const GARDEN_TREE_LINE = "Flowers spring forth, upon your path, as your journey proceeds";
+// Scroll hint after a tree selection (Richard, 2026-11-29):
+// "after selecting any option from tree, I still need to
+// scroll down a wee bit. Should we explain that clearly?
+// Maybe I'm navigation deficient but when I had to explain
+// things to people, I tried not to skip steps, even if it
+// seemed obvious to most folks." So the step is spelled out,
+// in his words — "scroll down a wee bit" — both under the
+// diagram, before you tap, and right under the stop you
+// tapped, where you land. One line, no jargon.
+const GARDEN_MAP_SCROLL_HINT = "Tap a path, then scroll down a wee bit to see it.";
 const GAZEBO_VISIT_FLOWERS: { x: number; y: number; milestoneIndex: number | null }[] = [
   { x: 154, y: 78, milestoneIndex: 1 },
   { x: 137, y: 101, milestoneIndex: 3 },
@@ -6600,6 +6610,19 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
   const openStop = (id: string) => {
     setSelected(id);
     setQuitDraft(quitDays[id] ?? "");
+    // Bell when the gazebo is selected from the tree
+    // (Richard, 2026-11-29): "Would be nice, if I select
+    // the gazebo from the tree, I hear the bell." One ring
+    // of the same tiny 2093 Hz bell, in the tap itself, so
+    // it is heard. Only the gazebo — no other stop rings
+    // it. The mindful-break / top-nav route to the gazebo
+    // comes through here too, so it rings on arrival there
+    // as well; openGazebo prepares the audio in its own
+    // tap, so the ring can actually be heard on a phone.
+    if (id === "gazebo") {
+      sounds.prepareAudio();
+      sounds.playGazeboBell();
+    }
     if (typeof document !== "undefined") {
       document.getElementById(`garden-map-stop-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -7096,6 +7119,7 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
         <p className="mt-2 text-center text-base font-bold leading-relaxed text-[var(--text)]">{GARDEN_TREE_LINE}</p>
         <p className="mt-1 text-center text-sm leading-relaxed text-[var(--dim)]">After a visit, four flowers spring forth along the gazebo path — two on each side.</p>
         <p className="text-center text-base font-bold leading-relaxed text-[var(--text)]">Tap a branch on the map — it opens.</p>
+        <p className="mt-1 text-center text-sm font-bold leading-relaxed text-[var(--text)]">{GARDEN_MAP_SCROLL_HINT}</p>
         <p className="text-center text-sm leading-relaxed text-[var(--dim)]">Cottage at the top, gazebo branch for quiet time, eight dead ends each with a trophy, and Longevity going on to infinity. The green lines are stepping-stone pathways now, winding gently from the cottage — a path fills with flowers along its whole length, around the stones, as its milestones are reached. Life is a long path, so the tree is taller than one screen — scroll down to walk it all. Tap a branch to open it, then tap Visit to go to that help.</p>
       </div>
       <figure className="mt-4 overflow-hidden rounded-[var(--radius)] border-2 border-[var(--leaf)]">
@@ -7188,11 +7212,13 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
                           one his instructor rang at the end of a
                           session, to mark a quiet moment. Web
                           Audio only (the gazebo bell in sound.ts),
-                          no audio file, no music. It only rings when
-                          tapped — never on its own, never when the
-                          gazebo opens, never on a loop — and it
-                          follows the phone's volume and silent
-                          switch, like every other sound here. */}
+                          no audio file, no music. It rings when
+                          tapped, and once when the gazebo is
+                          selected from the tree (Richard,
+                          2026-11-29) — never on its own, never on
+                          a loop — and it follows the phone's
+                          volume and silent switch, like every
+                          other sound here. */}
                       <div className="bg-[var(--surface)] px-4 pb-4 text-center">
                         <button type="button" onClick={() => { sounds.prepareAudio(); sounds.playGazeboBell(); }} aria-label="Ring the tiny bell — a quiet moment, like the bell at the end of a yoga session" className="min-h-11 rounded-[var(--radius)] border-2 border-[#9a5a90] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">🔔 Ring the bell</button>
                         <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">A tiny bell, like the one at the end of a yoga session — tap it to mark a quiet moment.</p>
@@ -7312,6 +7338,16 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
                   {effectiveQuitDay && <p className="mt-1 text-sm font-bold leading-relaxed text-[var(--text)]">Quit day {effectiveQuitDay} — this path has stretched out with steps to walk.</p>}
                   <p className="mt-2 text-sm font-bold text-[var(--accent)]">{open ? "Close ↑" : "Tap to open →"}</p>
                 </button>
+                {/* Scroll hint, where you land (Richard,
+                    2026-11-29): after tapping a branch the
+                    stop opens below this button — the Visit
+                    link and the rest of it are a wee bit
+                    further down, so the step is spelled out
+                    right here, in his words, instead of
+                    being skipped as obvious. */}
+                {open && (
+                  <p className="mt-2 text-center text-sm font-bold leading-relaxed text-[var(--text)]">{GARDEN_MAP_SCROLL_HINT}</p>
+                )}
                 {open && (
                   <div className="mt-2 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--leaf-soft)] px-4 py-3">
                     {/* Gazebo pic is now above the stop button /
@@ -8352,6 +8388,10 @@ export function App() {
   // a break, not giving up.
   const [gazeboRequest, setGazeboRequest] = useState(0);
   const openGazebo = () => {
+    // Warm up the audio in this tap (Richard, 2026-11-29):
+    // the bell rings on arrival at the gazebo, and a sound
+    // prepared outside a tap may stay silent on a phone.
+    sounds.prepareAudio();
     setSiteMapReturnTab(tab);
     setSiteMapOpen(true);
     setSpiritGuideOpen(false);

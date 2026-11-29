@@ -5,7 +5,8 @@
 //   2. "We're removing all the instrument labels correct?" —
 //      YES: no Soft piano, no Harp, no Harmonica, no Acoustic
 //      guitar, no Violins, no Oboe anywhere the visitor can
-//      see — only "background tones", numbered 1 to 6.
+//      see — only "background tones", numbered 1 to 3 (three
+//      slow chords from 2026-11-29, replacing the six tunes).
 //   3. "Searching for Spirit or spirit guide doesn't get a
 //      hit." — it must now find Your spirit guide first.
 // Source-level tests.
@@ -25,24 +26,20 @@ const enlarged = gazebo.slice(gazebo.indexOf('aria-label="The gazebo, enlarged"'
 const searchBox = src.slice(src.indexOf("function SearchBox("), src.indexOf("/* ---------- My Muse"));
 const app = src.slice(src.indexOf("export function App()"));
 
-test("the background tones are faster — about twice as fast, a note about every 1.2 seconds", () => {
-  // A phrase is twelve notes; at ~1.2s apart it runs about
-  // 15 seconds, not 30. The loop follows the phrase.
-  assert.ok(sound.includes("GAZEBO_MUSIC_LOOP_MS = 15000"), "the phrase must loop about every 15 seconds now");
-  assert.ok(!sound.includes("GAZEBO_MUSIC_LOOP_MS = 30000"), "the old 30-second loop must be gone");
-  const phrase = sound.slice(sound.indexOf("export function gazeboMusicPhrase"), sound.indexOf("export function gazeboMusicVoice"));
-  // Read the real step spacings out of the phrase table and
-  // check the slowest phrase still fits inside the loop.
-  const stepMatch = phrase.match(/const stepMs[^;]*;/s);
-  assert.ok(stepMatch, "the phrase table must list a step spacing per tone");
-  const steps = [...stepMatch[0].matchAll(/(\d+)/g)].map((m) => Number(m[1]));
-  assert.equal(steps.length, 6, "there must be one step spacing per tone");
-  assert.ok(Math.max(...steps) <= 1300, "no tone may step slower than about 1.3 seconds now");
-  assert.ok(Math.min(...steps) >= 600, "the tones must still be calm, not hurried");
-  const slowestPhraseMs = 11 * Math.max(...steps);
-  assert.ok(slowestPhraseMs <= 15000, "the slowest phrase must still fit inside the 15-second loop");
-  assert.ok(phrase.includes("piano: 1200"), "the piano steps must be about 1.2 seconds apart now");
-  assert.ok(!phrase.includes("piano: 2400"), "the old 2.4-second piano steps must be gone");
+test("the background tones are slow chords — a chord every 5 seconds, notes half a second apart", () => {
+  // The six single-note tunes were disjointed, not melodic,
+  // no flow, spaced too far apart (Richard, 2026-11-29).
+  // Now: four chords a tone, a chord every 5 seconds, its
+  // notes half a second apart, each ringing 5.5 seconds, so
+  // one chord melts into the next. The phrase loops every
+  // 20 seconds, not 15.
+  assert.ok(sound.includes("GAZEBO_MUSIC_LOOP_MS = 20000"), "the phrase must loop about every 20 seconds now");
+  assert.ok(!sound.includes("GAZEBO_MUSIC_LOOP_MS = 15000"), "the old 15-second loop must be gone");
+  assert.ok(sound.includes("GAZEBO_CHORD_MS = 5000"), "a chord must start every 5 seconds");
+  assert.ok(sound.includes("GAZEBO_CHORD_NOTE_STAGGER_MS = 500"), "a chord's notes must start half a second apart");
+  assert.ok(sound.includes("GAZEBO_CHORD_NOTE_DURATION_MS = 5500"), "each note must ring for about 5.5 seconds");
+  assert.ok(sound.includes("export function gazeboMusicChords"), "the tones must be chords now, not single-note phrases");
+  assert.ok(!sound.includes("gazeboMusicPhrase"), "the old single-note phrase function must be gone");
 });
 
 test("the gazebo calls it background tones, not music, and shows no instrument labels", () => {
@@ -59,10 +56,10 @@ test("the gazebo calls it background tones, not music, and shows no instrument l
   }
   assert.ok(!gazebo.includes("Choose music in the gazebo"), "the old music heading must be gone");
   assert.ok(!gazebo.includes("Gazebo music volume"), "the old music volume label must be gone");
-  // The six distinct tone patterns are still underneath —
-  // different keys, shapes and voices — only the names are gone.
-  assert.ok(sound.includes("GAZEBO_MUSIC_LOOP_MS = 15000"), "the six tones must still loop");
-  assert.ok(sound.includes('oboe: { type: "sawtooth", gain: 0.07 }'), "the sixth tone must keep its own reedy voice underneath");
+  // The three distinct chord progressions are still underneath —
+  // different keys and moods — only the names are gone.
+  assert.ok(sound.includes("GAZEBO_MUSIC_LOOP_MS = 20000"), "the three tones must still loop");
+  assert.ok(sound.includes('return { type: "sine", gain: 0.06 };'), "the three tones must share one soft bell-like voice, quiet");
 });
 
 test("the bell is unchanged — still the higher 2093 Hz bell Richard liked", () => {

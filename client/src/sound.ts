@@ -34,20 +34,23 @@
 //    when tapped, never on its own — unless the visitor turns on
 //    "Ring the bell every minute", when it rings once a minute,
 //    spaced apart, while they stay in the gazebo.
-// 5. Gazebo music (My Life Garden Pathway, Richard, 2026-11-28):
-//    six original, gentle pieces to choose from while in the
-//    gazebo — soft piano, harp, harmonica, acoustic guitar,
-//    violins, and oboe (added 2026-11-28, Richard: "Oboe are
-//    nice too"). Every note is made here with Web Audio, in the
-//    instrument's own voice — no audio files, no downloaded
-//    music, no copyrighted songs, no copied melody. See
-//    GAZEBO_MUSIC_* below. Off by default: nothing plays until
-//    the visitor taps one, and it stops when they leave. Each
-//    piece is its own tune in its own key/mode, with its own
-//    rhythm and voice — the band had been playing the same tune
-//    (one shared C-major pool, near-identical oscillators),
-//    so 2026-11-28 gave each instrument a different phrase,
-//    a louder voice, and a volume slider in the gazebo.
+// 5. Gazebo music (My Life Garden Pathway, Richard, 2026-11-28,
+//    reworked 2026-11-29): three original, gentle chord pieces
+//    to choose from while in the gazebo. Each piece is a slow
+//    chord progression — three soft notes together, held for
+//    about five seconds, the next chord melting in as the last
+//    one fades — made here with Web Audio, in one soft bell-like
+//    voice: no audio files, no downloaded music, no copyrighted
+//    songs, no copied melody. See GAZEBO_MUSIC_* below. Off by
+//    default: nothing plays until the visitor taps one, and it
+//    stops when they leave. The visitor just taps any one of
+//    the three, anytime — there is no favourite to pick, no
+//    permanent choice. The first version (six single-note tunes)
+//    did not fit: Richard, 2026-11-29 — "The notes seem
+//    disjointed and not melodic. Distraction. No flow to them.
+//    Maybe spaced too far apart." Tone 5 got too loud, and the
+//    tones were not soothing like the bell. So the six are gone:
+//    three chords instead, close together, long fade, quiet.
 //
 // Privacy: no recording, no microphone, no data leaves the phone for
 // any of this. Sound on/off is not saved to the server and not tied
@@ -124,33 +127,34 @@ export const GAZEBO_BELL_GAIN = 0.07;
 // the visitor stays in the gazebo. Off by default.
 export const GAZEBO_BELL_EVERY_MINUTE_MS = 60000;
 
-// Gazebo background tones (Richard, 2026-11-28): six original,
-// gentle tones to choose from while in the gazebo. Each tone is
-// a short, original phrase in its own key and mode, in its own
-// voice, made here with Web Audio oscillators — no audio files,
-// no downloaded music, no copyrighted songs, no copied melody.
+// Gazebo background tones (Richard, 2026-11-28, reworked
+// 2026-11-29): three original, gentle chord pieces to choose
+// from while in the gazebo. Each piece is a slow chord
+// progression — three soft notes together, not single notes
+// one after another — in its own key, made here with Web Audio
+// oscillators, in one soft bell-like voice: no audio files, no
+// downloaded music, no copyrighted songs, no copied melody.
 // The visitor only ever sees them numbered — "Background tone
-// 1" to "Background tone 6" — never an instrument name: the
+// 1" to "Background tone 3" — never an instrument name: the
 // tones do not sound like real instruments, and naming them
 // would promise what is not there (Richard, 2026-11-28:
 // "We're removing all the instrument labels correct?"). The
-// six patterns underneath are still distinct — one steps down
-// gently in C major, one arpeggiates wide, one holds long
-// notes in D minor, one plucks short and rhythmic in E major,
-// one sings long and slow in A minor, one sings reedy in
-// G major — so each tone sounds different from the others.
-// Sped up (Richard, 2026-11-28): about twice as fast as the
-// first version, a note about every 1.2 seconds, a phrase of
-// about 15 seconds. A volume slider in the gazebo sets how
-// loud they play, 0 to 0.4, default 0.22.
-export type GazeboMusicKind = "piano" | "harp" | "harmonica" | "guitar" | "violins" | "oboe";
+// three progressions underneath are distinct — one warm in
+// C major, one soft and low in F major, one gentle lift in
+// G major — so each tone sounds different from the others,
+// and each one flows: a chord holds about five seconds, its
+// notes start half a second apart and ring for about five
+// and a half seconds with a long fade, so one chord melts
+// into the next, like the bell. Quiet, too: each note plays
+// at gain 0.06, well below the old Tone 5 (violins, gain
+// 0.16 plus an octave), which Richard found too loud. A
+// volume slider in the gazebo sets how loud they play, 0 to
+// 0.4, default 0.22.
+export type GazeboMusicKind = "tone1" | "tone2" | "tone3";
 export const GAZEBO_MUSIC_KINDS: { id: GazeboMusicKind }[] = [
-  { id: "piano" },
-  { id: "harp" },
-  { id: "harmonica" },
-  { id: "guitar" },
-  { id: "violins" },
-  { id: "oboe" },
+  { id: "tone1" },
+  { id: "tone2" },
+  { id: "tone3" },
 ];
 // Gazebo music volume (Richard, 2026-11-28): "Not loud enough
 // or we need volume control" — the pieces were a whisper at
@@ -162,74 +166,74 @@ export const GAZEBO_MUSIC_KINDS: { id: GazeboMusicKind }[] = [
 // inside the app. The slider only moves music that is playing.
 export const GAZEBO_MUSIC_VOLUME_DEFAULT = 0.22;
 export const GAZEBO_MUSIC_VOLUME_MAX = 0.4;
-export const GAZEBO_MUSIC_LOOP_MS = 15000;
+// One chord every 5 seconds, four chords a phrase: the phrase
+// loops every 20 seconds. Each chord's notes start half a
+// second apart and ring for 5.5 seconds, so a chord is still
+// fading as the next one begins — no gap, no disjointed jump.
+export const GAZEBO_MUSIC_LOOP_MS = 20000;
+export const GAZEBO_CHORD_MS = 5000;
+export const GAZEBO_CHORD_NOTE_STAGGER_MS = 500;
+export const GAZEBO_CHORD_NOTE_DURATION_MS = 5500;
 
-export type GazeboMusicNote = { frequencyHz: number; startMs: number; durationMs: number };
+export type GazeboMusicChord = { frequenciesHz: number[]; startMs: number; durationMs: number };
 
-// The notes, in hertz — several keys and modes, so each
-// instrument's piece is genuinely its own tune, not the same
-// notes in a different voice:
-//   piano: C-major pentatonic, stepping down gently;
-//   harp: C major, arpeggiating wide, up and down;
-//   harmonica: D minor pentatonic, long held notes;
-//   guitar: E major, plucked and rhythmic;
-//   violins: A minor, slow and legato, long and low;
-//   oboe: G major pentatonic, singing and reedy.
+// The notes, in hertz — three keys, so each chord piece is
+// genuinely its own progression, not the same notes in a
+// different voice:
+//   tone 1: C major, warm — C, Am, F, G;
+//   tone 2: F major, soft and low — F, Dm, Bb, C;
+//   tone 3: G major, a gentle lift — G, Em, C, D.
 const GAZEBO_MUSIC_NOTES_HZ = {
   C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
   C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.0,
-  A3: 220.0, B3: 246.94, E3: 164.81, G3: 196.0, D3: 146.83, GSharp4: 415.3, CSharp5: 554.37,
+  A3: 220.0, B3: 246.94, E3: 164.81, G3: 196.0, D3: 146.83, F3: 174.61, Bb3: 233.08, FSharp4: 369.99,
 } as const;
 
-// One original phrase per tone — twelve notes each, each in
-// its own key, shape and rhythm, so the tones no longer all
-// sound the same. Start spacing and note length differ per
-// tone too: guitar plucks short and quick, harmonica and
-// violins hold long notes, piano and oboe sit in between.
-// Sped up (Richard, 2026-11-28): about twice as fast as the
-// first version — a note about every 1.2 seconds, a phrase of
-// about 15 seconds, still calm, not hurried.
-export function gazeboMusicPhrase(kind: GazeboMusicKind): GazeboMusicNote[] {
-  const steps: Record<GazeboMusicKind, (keyof typeof GAZEBO_MUSIC_NOTES_HZ)[]> = {
-    piano: ["C5", "A4", "G4", "E4", "D4", "C4", "E4", "G4", "A4", "G4", "E4", "C4"],
-    harp: ["C4", "E4", "G4", "C5", "E5", "G5", "E5", "C5", "G4", "E4", "G4", "C5"],
-    harmonica: ["D4", "F4", "A4", "C5", "D5", "C5", "A4", "F4", "D4", "A4", "F4", "D4"],
-    guitar: ["E3", "B3", "E4", "GSharp4", "B4", "E5", "B4", "GSharp4", "E4", "B3", "E4", "B4"],
-    violins: ["A3", "C4", "E4", "A4", "C5", "E5", "A5", "E5", "C5", "A4", "E4", "C4"],
-    oboe: ["G4", "B4", "D5", "G5", "D5", "B4", "G4", "A4", "B4", "D5", "E5", "G5"],
+// One original chord progression per tone — four chords each,
+// three notes a chord, all original, all gentle. A chord holds
+// about five seconds; its notes start half a second apart, so
+// the chord blooms instead of striking all at once, and each
+// note rings for about five and a half seconds with a long
+// fade, melting into the next chord.
+export function gazeboMusicChords(kind: GazeboMusicKind): GazeboMusicChord[] {
+  const N = GAZEBO_MUSIC_NOTES_HZ;
+  const progressions: Record<GazeboMusicKind, (keyof typeof GAZEBO_MUSIC_NOTES_HZ)[][]> = {
+    tone1: [
+      ["C4", "E4", "G4"],
+      ["A3", "C4", "E4"],
+      ["F3", "A3", "C4"],
+      ["G3", "B3", "D4"],
+    ],
+    tone2: [
+      ["F3", "A3", "C4"],
+      ["D3", "F3", "A3"],
+      ["Bb3", "D4", "F4"],
+      ["C4", "E4", "G4"],
+    ],
+    tone3: [
+      ["G3", "B3", "D4"],
+      ["E3", "G3", "B3"],
+      ["C4", "E4", "G4"],
+      ["D4", "FSharp4", "A4"],
+    ],
   };
-  const durationsMs: Record<GazeboMusicKind, number> = {
-    piano: 1100, harp: 1000, harmonica: 1700, guitar: 450, violins: 1800, oboe: 1200,
-  };
-  const stepMs: Record<GazeboMusicKind, number> = {
-    piano: 1200, harp: 1100, harmonica: 1300, guitar: 600, violins: 1200, oboe: 1200,
-  };
-  return steps[kind].map((note, i) => ({
-    frequencyHz: GAZEBO_MUSIC_NOTES_HZ[note],
-    startMs: i * stepMs[kind],
-    durationMs: durationsMs[kind],
+  return progressions[kind].map((chord, i) => ({
+    frequenciesHz: chord.map((note) => N[note]),
+    startMs: i * GAZEBO_CHORD_MS,
+    durationMs: GAZEBO_CHORD_NOTE_DURATION_MS,
   }));
 }
 
-// Each instrument's voice — the oscillator shape and loudness
-// that makes it sound like itself, still soft, still gentle.
-// Louder than the first version (Richard, 2026-11-28: "Not
-// loud enough"): gains about double the old 0.07–0.09, before
-// the gazebo's own volume slider scales them. Oboe is reedy,
-// so it uses a sawtooth at a lower gain — a sawtooth carries
-// further than a sine at the same gain. Violins sing with two
-// tones at once (see playGazeboMusicPhrase, which adds a soft
-// octave above for violins only).
+// One soft voice for all three tones — a sine at gain 0.06 a
+// note, bell-like, quiet. The old six tones each had their own
+// voice and gain (up to 0.18); Tone 5 (violins, 0.16 plus an
+// octave) got too loud, and the different voices were part of
+// why the notes sounded disjointed. Chords, one voice, quiet:
+// the progression is what makes each tone different now, not
+// the voice.
 export function gazeboMusicVoice(kind: GazeboMusicKind): { type: OscillatorType; gain: number } {
-  const voices: Record<GazeboMusicKind, { type: OscillatorType; gain: number }> = {
-    piano: { type: "triangle", gain: 0.18 },
-    harp: { type: "sine", gain: 0.17 },
-    harmonica: { type: "sine", gain: 0.15 },
-    guitar: { type: "triangle", gain: 0.17 },
-    violins: { type: "sine", gain: 0.16 },
-    oboe: { type: "sawtooth", gain: 0.07 },
-  };
-  return voices[kind];
+  void kind;
+  return { type: "sine", gain: 0.06 };
 }
 
 export type HappySoundKind = "tap" | "bell";
@@ -397,21 +401,42 @@ class AppSounds {
     // voice plays as written; at 0 it is silent; at 0.4 it is
     // about twice as loud.
     const scaledGain = voice.gain * (this.gazeboMusicVolume / GAZEBO_MUSIC_VOLUME_DEFAULT);
-    for (const note of gazeboMusicPhrase(kind)) {
-      const id = setTimeout(() => {
-        if (this.gazeboMusicKind === kind) {
-          this.playTone(note.frequencyHz, note.durationMs, voice.type, scaledGain);
-          if (kind === "violins") {
-            // Violins sing with a soft octave above — the second
-            // tone is what makes them sound like violins, not
-            // just a sine, and it is what the old single
-            // oscillator was missing.
-            this.playTone(note.frequencyHz * 2, note.durationMs, "sine", scaledGain * 0.4);
+    // Chords, not single notes: each chord's three notes start
+    // half a second apart, so the chord blooms, and each note
+    // rings for about five and a half seconds with a long fade,
+    // melting into the next chord. A slow attack (about 0.4s
+    // up to full volume) keeps every note soft and bell-like —
+    // no sharp strike, no disjointed jump.
+    for (const chord of gazeboMusicChords(kind)) {
+      chord.frequenciesHz.forEach((frequencyHz, i) => {
+        const id = setTimeout(() => {
+          if (this.gazeboMusicKind === kind) {
+            this.playChordNote(frequencyHz, chord.durationMs, voice.type, scaledGain);
           }
-        }
-      }, note.startMs);
-      this.gazeboMusicTimeouts.push(id);
+        }, chord.startMs + i * GAZEBO_CHORD_NOTE_STAGGER_MS);
+        this.gazeboMusicTimeouts.push(id);
+      });
     }
+  }
+
+  // One soft chord note: a slow rise to full volume, then a
+  // long fade — bell-like, never a sharp strike. Used only
+  // for the gazebo background tones.
+  private playChordNote(frequencyHz: number, durationMs: number, type: OscillatorType, volume: number): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const startAt = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(frequencyHz, startAt);
+    gain.gain.setValueAtTime(0, startAt);
+    gain.gain.linearRampToValueAtTime(volume, startAt + 0.4);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startAt + durationMs / 1000);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(startAt);
+    osc.stop(startAt + durationMs / 1000 + 0.05);
   }
 
   stopGazeboMusic(): void {

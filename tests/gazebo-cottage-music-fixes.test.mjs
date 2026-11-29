@@ -40,11 +40,16 @@ test("the music is louder, with a volume slider in the gazebo", () => {
   assert.ok(src.includes('aria-label="Background tones volume"'), "the gazebo must have a background-tones volume slider");
 });
 
-test("oboe is a sixth tone, with its own tune and voice", () => {
-  assert.ok(sound.includes('{ id: "oboe" }'), "oboe must be in the tone list");
-  assert.ok(sound.includes('oboe: { type: "sawtooth", gain: 0.07 }'), "the oboe must sound reedy — sawtooth, not a bare sine");
-  assert.ok(sound.includes("G major pentatonic"), "the oboe must have its own tune, in G major");
-  assert.ok(map.includes("GAZEBO_MUSIC_KINDS.map((kind, i)"), "the gazebo chooser must list all six tones from the engine, oboe included");
+test("the old six instrument tones are gone — three slow chord tones instead", () => {
+  // Richard, 2026-11-29: the six single-note tunes did not
+  // fit — disjointed, not melodic, no flow, Tone 5 too loud.
+  // The oboe, like the other five instrument tones, is gone:
+  // three chord tones (tone1, tone2, tone3) replace them.
+  assert.ok(!sound.includes('{ id: "oboe" }'), "oboe must no longer be in the tone list");
+  assert.ok(!sound.includes("G major pentatonic"), "the oboe's old tune must be gone");
+  assert.ok(!sound.includes('type: "sawtooth"'), "no tone may be reedy sawtooth any more");
+  assert.ok(sound.includes('export type GazeboMusicKind = "tone1" | "tone2" | "tone3";'), "there must be exactly three chord tones");
+  assert.ok(map.includes("GAZEBO_MUSIC_KINDS.map((kind, i)"), "the gazebo chooser must list the three tones from the engine");
 });
 
 test("the garden cottage pic pinch-zooms like the gazebo", () => {

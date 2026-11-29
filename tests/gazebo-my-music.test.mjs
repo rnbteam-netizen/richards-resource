@@ -101,7 +101,7 @@ test("only audio files count as songs", () => {
 
 test("the background tones are unchanged, and the volume slider serves My music too", () => {
   assert.ok(gazebo.includes("Choose background tones in the gazebo"), "the background tones chooser must stay");
-  assert.ok(gazebo.includes("Background tone ${i + 1}"), "the tones must still be numbered Background tone 1 to 6");
+  assert.ok(gazebo.includes("Background tone ${i + 1}"), "the tones must still be numbered Background tone 1 to 3");
   assert.ok(gazebo.includes("Background tones volume"), "the volume slider must keep its label");
   assert.ok(gazebo.includes("It also sets the volume for My music"), "the slider must plainly say it also sets My music's volume");
 });

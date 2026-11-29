@@ -4,7 +4,7 @@
 // apart, like one minute spacing." Then (2026-11-28): "Let's
 // please speed up the sound a bit and refer to it as
 // background tones" — and "We're removing all the instrument
-// labels correct?" Yes: six original tones, numbered only,
+// labels correct?" Yes: three original tones, numbered only,
 // never named after instruments — the tones do not sound like
 // real instruments, and naming them would promise what is not
 // there. All original, made here with Web Audio — no audio
@@ -28,34 +28,32 @@ const sound = readFileSync(path.join(root, "client", "src", "sound.ts"), "utf8")
 const gazeboStart = src.indexOf('{open && stop.id === "gazebo"');
 const gazebo = src.slice(gazeboStart, gazeboStart + 16000);
 
-test("the gazebo offers exactly six background tones, numbered, never named after instruments", () => {
+test("the gazebo offers exactly three background tones, numbered, never named after instruments", () => {
   assert.ok(sound.includes('export const GAZEBO_MUSIC_KINDS: { id: GazeboMusicKind }[] = ['),
     "the sound engine must list the gazebo tone kinds");
-  for (const id of ["piano", "harp", "harmonica", "guitar", "violins", "oboe"]) {
+  for (const id of ["tone1", "tone2", "tone3"]) {
     assert.ok(sound.includes(`{ id: "${id}" }`), `the tone list must include ${id}`);
   }
-  assert.equal((sound.match(/\{ id: "/g) ?? []).length, 6, "there must be exactly six tones, no more");
+  assert.equal((sound.match(/\{ id: "/g) ?? []).length, 3, "there must be exactly three tones, no more");
   // No instrument label anywhere in the engine's tone list.
   assert.ok(!sound.includes('label: "Soft piano"') && !sound.includes('label: "Oboe"'),
     "the tone list must carry no instrument labels");
   // The chooser renders the list from the engine, numbered.
   assert.ok(gazebo.includes("Choose background tones in the gazebo"), "the gazebo must have a background-tones chooser");
-  assert.ok(gazebo.includes("GAZEBO_MUSIC_KINDS.map((kind, i)"), "the gazebo chooser must list the six tones from the engine");
+  assert.ok(gazebo.includes("GAZEBO_MUSIC_KINDS.map((kind, i)"), "the gazebo chooser must list the three tones from the engine");
   assert.ok(gazebo.includes("Background tone ${i + 1}"), "the chooser must number the tones, not name them");
   assert.ok(gazebo.includes("Original tones, made here for the gazebo — soft and slow."),
     "the chooser must say plainly the tones are original and made here");
   assert.ok(!gazebo.includes("Choose music in the gazebo"), "the old music wording must be gone from the gazebo");
 });
 
-test("the five pieces are original Web Audio phrases, not files and not copied songs", () => {
-  // Each kind has its own slow phrase of notes, in the
-  // instrument's own voice — five different shapes.
-  assert.ok(sound.includes("export function gazeboMusicPhrase(kind: GazeboMusicKind): GazeboMusicNote[]"),
-    "each piece must be a phrase of notes, made here");
+test("the three pieces are original Web Audio chords, not files and not copied songs", () => {
+  // Each kind is a slow chord progression in its own key —
+  // three notes together, held long, not single notes.
+  assert.ok(sound.includes("export function gazeboMusicChords(kind: GazeboMusicKind): GazeboMusicChord[]"),
+    "each piece must be a list of chords, made here");
   assert.ok(sound.includes("export function gazeboMusicVoice(kind: GazeboMusicKind)"),
     "each piece must have its own voice");
-  assert.ok(sound.includes("export function gazeboMusicPhrase") || sound.includes("gazeboMusicPhrase"),
-    "the phrases must be in the sound engine");
   // No audio file anywhere in the music: no .mp3, no .wav, no
   // <audio> element, no fetch of music.
   assert.ok(!sound.toLowerCase().includes(".mp3"), "no mp3 file for the gazebo music");
@@ -65,7 +63,7 @@ test("the five pieces are original Web Audio phrases, not files and not copied s
   // The engine offers start/stop, and the phrase loops slowly.
   assert.ok(sound.includes("startGazeboMusic(kind: GazeboMusicKind): void"), "the engine must offer startGazeboMusic");
   assert.ok(sound.includes("stopGazeboMusic(): void"), "the engine must offer stopGazeboMusic");
-  assert.ok(sound.includes("GAZEBO_MUSIC_LOOP_MS = 15000"), "a phrase must loop about every 15 seconds — sped up, still calm");
+  assert.ok(sound.includes("GAZEBO_MUSIC_LOOP_MS = 20000"), "a phrase must loop about every 20 seconds — four chords of five seconds");
 });
 
 test("the music is off by default and only starts from a tap", () => {
@@ -129,34 +127,26 @@ test("the enlarged gazebo view has the music chooser too", () => {
   assert.ok(enlarged.includes("onTouchStart={(e) => e.stopPropagation()}"), "the enlarged music taps must not reach the dialog");
 });
 
-test("the six pieces are genuinely different tunes, not the same notes in different voices", () => {
-  // The first version shared one 8-note C-major pool, so every
-  // instrument played the same tune — Richard: "All instruments
-  // playing same tune/sound. The band needs a wee bit of
-  // practice." Each piece now has its own key/mode and shape:
-  // piano C-major pentatonic stepping down, harp arpeggiating
-  // wide, harmonica D minor pentatonic held long, guitar E major
-  // plucked rhythmic, violins A minor slow and legato, oboe G
-  // major pentatonic reedy. The phrase table must show notes
-  // no other piece uses.
-  assert.ok(sound.includes('"F4"') || sound.includes("F4"), "the harmonica's D minor tune must use F");
-  assert.ok(sound.includes("A3"), "the violins' A minor tune must reach down to A3");
-  assert.ok(sound.includes("GSharp4"), "the guitar's E major tune must use G sharp");
-  assert.ok(sound.includes('"B4"') || sound.includes("B4"), "the oboe's G major tune must use B");
-  // Different rhythms too: guitar plucks short and quick, the
-  // long-note instruments hold.
-  assert.ok(sound.includes("guitar: 450"), "the guitar must pluck short notes");
-  assert.ok(sound.includes("harmonica: 1700"), "the harmonica must hold long notes");
-  assert.ok(sound.includes("violins: 1800"), "the violins must hold long notes");
-  // Sped up: a note about every 1.2 seconds, not 2.4.
-  assert.ok(sound.includes("piano: 1200"), "the piano must step about every 1.2 seconds now");
-  assert.ok(sound.includes("guitar: 600"), "the guitar must step about every 0.6 seconds now");
-  // Different voices too, and louder than the first whisper:
-  // piano and guitar triangle, harp and violins sine, oboe
-  // sawtooth — and gains about double the old 0.07–0.09.
-  assert.ok(sound.includes('piano: { type: "triangle", gain: 0.18 }'), "the piano must be louder — gain 0.18, not 0.09");
-  assert.ok(sound.includes('oboe: { type: "sawtooth", gain: 0.07 }'), "the oboe must be reedy — sawtooth");
-  assert.ok(sound.includes("frequencyHz * 2"), "the violins must sing with a soft octave above, not a bare sine");
+test("the three pieces are genuinely different chord progressions, not the same notes in a different voice", () => {
+  // The six single-note tunes sounded disjointed and not
+  // melodic — Richard, 2026-11-29: "No flow to them. Maybe
+  // spaced too far apart." Each piece is now its own chord
+  // progression: tone 1 warm in C major (C, Am, F, G), tone 2
+  // soft and low in F major (F, Dm, Bb, C), tone 3 a gentle
+  // lift in G major (G, Em, C, D). The chord table must show
+  // notes no other piece uses.
+  assert.ok(sound.includes("Bb3"), "tone 2 in F major must use B flat");
+  assert.ok(sound.includes("FSharp4"), "tone 3 in G major must use F sharp");
+  assert.ok(sound.includes("F3: 174.61"), "the low F major chords must reach down to F3");
+  // Chords, close together, held long: a chord every 5
+  // seconds, notes half a second apart, each ringing 5.5s.
+  assert.ok(sound.includes("GAZEBO_CHORD_MS = 5000"), "a chord must start every 5 seconds");
+  assert.ok(sound.includes("GAZEBO_CHORD_NOTE_STAGGER_MS = 500"), "a chord's notes must start half a second apart");
+  assert.ok(sound.includes("GAZEBO_CHORD_NOTE_DURATION_MS = 5500"), "each note must ring for about 5.5 seconds");
+  // One soft voice for all three, quiet — Tone 5 (violins,
+  // gain 0.16 plus an octave) got too loud.
+  assert.ok(sound.includes('return { type: "sine", gain: 0.06 };'), "the chord voice must be a soft sine at gain 0.06");
+  assert.ok(!sound.includes("frequencyHz * 2"), "no tone may add a loud octave above any more");
 });
 
 test("the gazebo has a background-tones volume control, off by default in loudness terms", () => {

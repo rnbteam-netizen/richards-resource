@@ -6622,7 +6622,7 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
   // Gazebo background tones + bell every minute (Richard,
   // 2026-11-28): "We want our user to be able to select from
   // those 5 while in the gazebo. And the bell is very spaced
-  // apart, like one minute spacing." Six original tones, made
+  // apart, like one minute spacing." Three original tones, made
   // here with Web Audio, no files, no copyrighted songs —
   // numbered only, never named after instruments (Richard,
   // 2026-11-28: "We're removing all the instrument labels
@@ -7208,7 +7208,7 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
                       {/* Background tones in the gazebo (Richard,
                           2026-11-28): "We want our user to be able
                           to select from those 5 while in the
-                          gazebo" — six original tones, made here
+                          gazebo" — three original tones, made here
                           with Web Audio, no audio files, no
                           downloaded music, no copyrighted songs.
                           They are numbered only, never named after
@@ -7274,7 +7274,7 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
                           <span className="mt-2 block text-center font-semibold text-white">Pinch with two fingers to zoom in, drag to look around, double-tap to reset. Tap anywhere to close.</span>
                           {/* Background tones in the enlarged
                               gazebo too (Richard, 2026-11-28): the
-                              same six numbered tones, while you are
+                              same three numbered tones, while you are
                               there in the picture — no instrument
                               names, only numbers. The taps must not
                               reach the dialog's touch handlers — a

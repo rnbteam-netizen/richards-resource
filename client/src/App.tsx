@@ -5644,6 +5644,7 @@ function GardenPathStrip({ checked, visits }: { checked: string[]; visits: Garde
       <p className="leading-relaxed text-[var(--text)]">
         Patches of weeds beside the path turn to flowers as you clear them, starting at the cottage front steps and working outward. {flowerCount} of {LIFE_GARDEN_ITEMS.length} patches in flower.
       </p>
+      <p className="mt-2 font-bold leading-relaxed text-[var(--text)]">{GARDEN_TREE_LINE}</p>
       <ul className="mt-3 space-y-2">
         <li className="felt-card flex min-h-14 items-center gap-3 rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <span className="text-2xl" aria-hidden="true">{cottageBlooms ? "🌸" : "🌿"}</span>
@@ -5863,7 +5864,7 @@ function LifeGardenPage({ onGoHome, onGoTab, profiles, initialView = "list", map
     safeLocalSet(LIFE_GARDEN_GUIDE_KEY, next);
   };
   if (view === "map") {
-    return <GardenMapPage onGoHome={onGoHome} onGoGarden={() => { setChecked(loadLifeGardenChecked()); setView("list"); if (typeof window !== "undefined") window.scrollTo(0, 0); }} onGoTab={onGoTab} onOpenCozy={() => { setView("cozy"); if (typeof window !== "undefined") window.scrollTo(0, 0); }} profiles={profiles} gardenName={gardenName} backLabel={backLabel} gazeboRequest={effectiveGazeboRequest} onGazeboOpened={() => { setMapGazeboRequest(0); onGazeboOpened?.(); }} />;
+    return <GardenMapPage onGoHome={onGoHome} onGoGarden={() => { setChecked(loadLifeGardenChecked()); setView("list"); if (typeof window !== "undefined") window.scrollTo(0, 0); }} onGoTab={onGoTab} onOpenCozy={() => { setView("cozy"); if (typeof window !== "undefined") window.scrollTo(0, 0); }} profiles={profiles} gardenName={gardenName} backLabel={backLabel} gazeboRequest={effectiveGazeboRequest} onGazeboOpened={() => { setMapGazeboRequest(0); onGazeboOpened?.(); }} visits={visits} />;
   }
   if (view === "cozy") {
     // The map button in the Cozy Room must open the real Map
@@ -6153,6 +6154,37 @@ function gardenMapBranchStarted(
   return stop.items.some((item) => checked.includes(item) || trophies.includes(item));
 }
 
+// Flowers along the gazebo path after a visit (Richard,
+// 2026-11-29): "Any chance we could add flowers to the
+// Gazebo path from the beautiful cottage after a visit?
+// Maybe two on each side of the path?" Four flowers, two
+// on each side of the gazebo branch: two on the outer side
+// of the path, two on the inner side toward the trunk.
+// The two outer spots are already two of the branch's six
+// milestone spots, so a visit flower is only drawn where
+// its milestone flower is not already open — never twice
+// in the same spot. The count is per visit, not per
+// milestone: one visit (count 1 or more) brings all four,
+// and they stay as long as you have visited. They do not
+// need the quiet-moment item ticked, and they do not change
+// any other path's milestone flowers. Drawn in the SVG, so
+// no image is involved — the static garden first pic
+// (my-life-garden.webp) cannot change, and is untouched.
+const GARDEN_TREE_LINE = "Flowers spring forth, upon your path, as your journey proceeds";
+const GAZEBO_VISIT_FLOWERS: { x: number; y: number; milestoneIndex: number | null }[] = [
+  { x: 154, y: 78, milestoneIndex: 1 },
+  { x: 137, y: 101, milestoneIndex: 3 },
+  { x: 183, y: 93, milestoneIndex: null },
+  { x: 157, y: 137, milestoneIndex: null },
+];
+
+function gardenGazeboVisitFlowers(visits: GardenVisits, gazeboMilestoneCount: number): { x: number; y: number }[] {
+  if (visits.count < 1) return [];
+  return GAZEBO_VISIT_FLOWERS
+    .filter((f) => f.milestoneIndex == null || f.milestoneIndex >= gazeboMilestoneCount)
+    .map(({ x, y }) => ({ x, y }));
+}
+
 // One small flower on the Map: five petals in the pathway's
 // own spring colour, with a sunrise-orange centre. Drawn in
 // the SVG, so it needs no image and stays crisp on a phone.
@@ -6216,7 +6248,7 @@ function gazeboPanOffset(value: number, scale: number): number {
   return Math.max(-max, Math.min(max, value));
 }
 
-function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, gardenName = "", backLabel = "← Back to Home", gazeboRequest, onGazeboOpened }: {
+function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, gardenName = "", backLabel = "← Back to Home", gazeboRequest, onGazeboOpened, visits }: {
   onGoHome: () => void;
   onGoGarden: () => void;
   onGoTab: (t: TabId) => void;
@@ -6238,6 +6270,14 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
   // the request is consumed: a later plain "See the Map" must
   // land on the Map top, not re-open the gazebo.
   onGazeboOpened?: () => void;
+  // Garden visits, recorded once when the garden opens (see
+  // LifeGardenPage) — re-tapping Site Map records no extra
+  // visit. After a visit, flowers spring forth along the
+  // gazebo path, two on each side (see
+  // gardenGazeboVisitFlowers). Optional, so the Map still
+  // works on its own: with no visits passed, it reads the
+  // saved visits from this phone instead.
+  visits?: GardenVisits;
 }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [gazeboZoomed, setGazeboZoomed] = useState(false);
@@ -6507,6 +6547,15 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
     if (mapBranchFlowers(stop) >= 6) return false;
     return gardenMapBranchStarted(stop, checked, trophies, mapBranchEffectiveQuitDay(stop));
   };
+  // Flowers along the gazebo path after a visit (Richard,
+  // 2026-11-29): two on each side of the gazebo branch, once
+  // you have visited the garden. The visits come from the
+  // garden page, which recorded this visit when the garden
+  // opened — or, if the Map is opened on its own, from the
+  // visits saved on this phone.
+  const gardenVisits = visits ?? loadLifeGardenVisits();
+  const gazeboStop = GARDEN_MAP_STOPS.find((s) => s.id === "gazebo");
+  const gazeboVisitFlowers = gazeboStop ? gardenGazeboVisitFlowers(gardenVisits, mapBranchFlowers(gazeboStop)) : [];
   const earn = (item: string) => {
     const before = loadLifeGardenTrophies();
     if (before.includes(item)) {
@@ -7029,7 +7078,23 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
               );
             })}
           </g>
+          {/* Flowers along the gazebo path after a visit
+              (Richard, 2026-11-29): four flowers, two on each
+              side of the gazebo branch, once you have visited
+              the garden. Drawn after the milestone flowers, so
+              they sit on top — and never twice in a spot where
+              a milestone flower is already open (see
+              gardenGazeboVisitFlowers). */}
+          {gazeboVisitFlowers.length > 0 && (
+            <g aria-label="Flowers along the gazebo pathway after a visit — two on each side">
+              {gazeboVisitFlowers.map((f, i) => (
+                <GardenMapFlower key={`gazebo-visit-${i}`} x={f.x} y={f.y} colour={GARDEN_MAP_BRANCH_COLOURS.gazebo ?? "#9a5a90"} />
+              ))}
+            </g>
+          )}
         </svg>
+        <p className="mt-2 text-center text-base font-bold leading-relaxed text-[var(--text)]">{GARDEN_TREE_LINE}</p>
+        <p className="mt-1 text-center text-sm leading-relaxed text-[var(--dim)]">After a visit, four flowers spring forth along the gazebo path — two on each side.</p>
         <p className="text-center text-base font-bold leading-relaxed text-[var(--text)]">Tap a branch on the map — it opens.</p>
         <p className="text-center text-sm leading-relaxed text-[var(--dim)]">Cottage at the top, gazebo branch for quiet time, eight dead ends each with a trophy, and Longevity going on to infinity. The green lines are stepping-stone pathways now, winding gently from the cottage — a path fills with flowers along its whole length, around the stones, as its milestones are reached. Life is a long path, so the tree is taller than one screen — scroll down to walk it all. Tap a branch to open it, then tap Visit to go to that help.</p>
       </div>

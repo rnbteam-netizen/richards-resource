@@ -42,7 +42,10 @@ export const logs = pgTable("logs", {
 // +5 per data field, +50 for picking a quit date, +100 for each
 // successful day after it, −100 for a relapse, +10 screenOff (Screens
 // tab, self-reported "I turned my screen off"), +100 dailyCheckin
-// (Home "Today I..." check-in, once per day, 2026-11-11), +10 quietMoment
+// (Home "Today I..." check-in, once per day, 2026-11-11), +50 checkin
+// (top "Check in" / search "Kind check-ins", 2026-11-29): up to 4
+// times a day, 200 max a day — count-based like happyMoment, so
+// deliberately no unique index for it below. +10 quietMoment
 // (Peace of Mind "I took a quiet moment", self-claimed, once per day,
 // 2026-11-12). +100 myMuse (Home "My Muse", 2026-11-21): once ever
 // per device, for getting your own Personal Muse Assistant — first tapping "Talk to My

@@ -61,6 +61,21 @@ export const deviceIdSchema = z.string().uuid();
 // actually opened Muse, only that this device has not been paid
 // for it before. A second tap pays 0. No day is needed — it is
 // once ever, not once a day.
+// Check in (Richard, 2026-11-29): +50, up to 4 times a day
+// (200 max a day from checking in), for tapping "Check in"
+// at the top of the app or finding "Kind check-ins" in
+// search — "Checking in is a huge part of recovery" and
+// "Maybe a 4 limit": addicts need to know they can check in
+// more than once a day. A 5th check-in that day still works
+// and still counts — it just pays 0 more points that day.
+// The cap is count-based, like happyMoment's 8-a-day cap, so
+// it has no unique index (see the backstop comment below).
+// This is NOT the Home "Today I…" daily check-in (+100, once
+// a day, action dailyCheckin, for ticking what is true
+// today): a different tap, a different award, so there is
+// no double-pay for the same tap — a visitor may earn both
+// in one day, once each way. Turning kind notifications on
+// or off pays nothing: only this check-in tap pays.
 // Share (Richard, 2026-11-28): +100, NO LIMIT, for sharing the app
 // and helping someone else find it — every successful share pays
 // 100, again and again. Richard's words: "The sender should
@@ -89,7 +104,7 @@ export const POINT_VALUES: Record<z.infer<typeof pointActionEnum>, number> = {
   screening: 20,
   slotLesson: 10,
   phoneFree: 5,
-  checkin: 15,
+  checkin: 50,
   screenOff: 10,
   dailyCheckin: 100,
   quietMoment: 10,
@@ -278,6 +293,20 @@ export async function awardPoints(
       return { ok: true as const, points: 0, already: true };
     }
   }
+  if (args.action === "checkin") {
+    if (!day) throw new Error("awardPoints: checkin requires the local day as `day`");
+    // Up to 4 check-ins a day (Richard, 2026-11-29 — "Maybe a
+    // 4 limit"): count today's rows on the server; a 5th
+    // check-in the same day pays 0 and inserts nothing, like
+    // the Happy Button's 8-a-day cap. Checking in itself still
+    // works — only the points stop for the day.
+    const counted = await db.query(
+      `SELECT COUNT(*) AS n FROM points WHERE device_id = $1 AND tab = $2 AND action = 'checkin' AND day = $3`,
+      [deviceId, args.tab, day]);
+    if (Number(counted.rows[0]?.n ?? 0) >= 4) {
+      return { ok: true as const, points: 0, already: true };
+    }
+  }
   if (args.action === "quietMoment") {
     if (!day) throw new Error("awardPoints: quietMoment requires the local day as `day`");
     if (await exists(db, `SELECT 1 FROM points WHERE device_id = $1 AND tab = $2 AND action = 'quietMoment' AND day = $3 LIMIT 1`, [deviceId, args.tab, day])) {
@@ -318,7 +347,9 @@ export async function awardPoints(
   // myMuse, both once-ever with day NULL) make the
   // database itself reject the second insert with 23505, and that
   // loser is reported as already-paid instead of a 500. The
-  // happyMoment 8-a-day cap is count-based, not unique — it has
+  // The checkin 4-a-day cap is count-based in exactly the same
+  // way as happyMoment, and for the same reason has no unique
+  // index. The happyMoment 8-a-day cap is count-based, not unique — it has
   // no index to catch a race, so two calls in the same instant
   // could both see a count under 8; the overshoot is bounded by
   // the number of in-flight calls and pays a few points at most,

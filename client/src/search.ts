@@ -61,6 +61,15 @@ export type SearchResult = {
   // only, as for the Site Map. (Richard, 2026-11-28: searching
   // "Spirit" or "spirit guide" got no hit — it must find it.)
   openSpiritGuide?: boolean;
+  // Kind check-ins are not a tab either — they are the card on
+  // Home, after the Share / Happy Button area, that asks
+  // "Would you mind, if RR checked in with you from time to
+  // time?" A result with this flag opens Home, scrolled to
+  // that card, instead of jumping to a tab; `tab` stays "home"
+  // only, as for the Site Map. (Richard, 2026-11-29:
+  // "Checking in is a huge part of recovery" — it must be
+  // findable in search, not hidden down Home.)
+  openKindCheckins?: boolean;
 };
 
 type SearchEntry = SearchResult & { keywords: string };
@@ -80,6 +89,7 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { id: "gazebo", tab: "home", title: "The Gazebo — quiet time", snippet: "A quiet place for quiet time, off to the side of the path — the beautiful octagonal gazebo, with pillows, a rocking chair, and candles. Pinch with two fingers to zoom in. Give myself a break — Chill in Gazebo for a bit.", keywords: "gazebo quiet time chill break mindful peaceful", openGazebo: true },
   { id: "cozy-room", tab: "home", title: "My Cozy Room", snippet: "Inside the cottage — your trophy room, with your books and your own photos in the frames. One tap from the top nav.", keywords: "cozy room cottage inside trophy trophies books photos frames", openCozyRoom: true },
   { id: "spirit-guide", tab: "home", title: "Your spirit guide", snippet: "Your name & your spirit guide, in My Life Garden Pathway — pick one of the eight animals to walk beside you, or type your own guide in your own words or leave it blank.", keywords: "spirit guide spirit animal owl robin turtle butterfly deer bear dog cat", openSpiritGuide: true },
+  { id: "kind-checkins", tab: "home", title: "Kind check-ins — Check in", snippet: "Checking in is a huge part of recovery — RR checks in kindly, when you say yes. Would you mind, if RR checked in with you from time to time? Yes, How often? No, you can change this later. Checking in is worth +50 points, up to 4 times a day.", keywords: "check in check-in checkin kind notifications notification recovery", openKindCheckins: true },
   { id: "alcohol", tab: "alcohol", title: "Alcohol", snippet: "Safety first — withdrawal can be dangerous — then pre-commitment before the first drink.", keywords: "alcohol drink drinking quit withdrawal beer wine" },
   { id: "urge", tab: "alcohol", title: "Ride out this urge", snippet: "A guided pause with no time limit — urges peak and pass; this helps you outlast the peak.", keywords: "urge craving pause surf ride out" },
   { id: "smoking", tab: "smoking", title: "Smoking", snippet: "Frequent, short urges. Ride them out, break the cue pairs, use the free quitline.", keywords: "smoking cigarette nicotine smoke quit tobacco vape" },
@@ -153,6 +163,7 @@ export function searchApp(query: string): SearchResult[] {
     ...(entry.openCozyRoom ? { openCozyRoom: true as const } : {}),
     ...(entry.openGazebo ? { openGazebo: true as const } : {}),
     ...(entry.openSpiritGuide ? { openSpiritGuide: true as const } : {}),
+    ...(entry.openKindCheckins ? { openKindCheckins: true as const } : {}),
   }));
 }
 

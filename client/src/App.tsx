@@ -1015,11 +1015,14 @@ function SunriseHero() {
 // bottom of scrolling." At the bottom of a long page — a tab, the
 // Map, the Cozy Room, the gazebo, the Terms — there was no way home
 // except scrolling all the way back up. One plain, full-width button,
-// at the very bottom, above the footer, on every view except Home
-// itself. One per page, not repeated in every section. It goes through
-// goToTab("home"), which closes anything open on top of the tab and
-// lands on Home at the top — not the same as the in-page "Back"
-// buttons, which go back to the tab the visitor came from.
+// at the very bottom, above the footer, on every view. One per page,
+// not repeated in every section. It goes through goToTab("home"),
+// which closes anything open on top of the tab and lands on Home at
+// the top — not the same as the in-page "Back" buttons, which go back
+// to the tab the visitor came from. On Home itself it stays too:
+// Richard, at the bottom of Home, scrolled down past the medical
+// advice box, found no way back — tapping it there scrolls back to
+// the top of Home.
 function ReturnHomeButton({ onGoHome }: { onGoHome: () => void }) {
   return (
     <div className="mt-8">
@@ -9195,13 +9198,12 @@ export function App() {
         )}
 
         {/* Return to Home (Richard, 2026-11-29): at the bottom of
-            scrolling, above the footer, on every view except Home
-            itself — a tab, the Map, the Cozy Room, the gazebo, the
-            Terms, or an urge surf. Not on Home: Home is already
-            home, and the button would point at itself. */}
-        {(tab !== "home" || cozyRoomOpen || spiritGuideOpen || siteMapOpen || showTerms || surfCategory != null) && (
-          <ReturnHomeButton onGoHome={() => goToTab("home")} />
-        )}
+            scrolling, above the footer, on every view — a tab, the
+            Map, the Cozy Room, the gazebo, the Terms, or an urge
+            surf, and on Home itself too, where tapping it scrolls
+            back to the top of Home. It was hidden on Home at first,
+            so Richard, at the bottom of Home, found no button. */}
+        <ReturnHomeButton onGoHome={() => goToTab("home")} />
 
         <MeadowFooter onTerms={() => setShowTerms(true)} />
       </main>

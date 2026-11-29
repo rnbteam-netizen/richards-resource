@@ -3,8 +3,12 @@
 // the bottom of a long page — a tab, the Map, the Cozy Room, the
 // gazebo, the Terms — there was no way home except scrolling all the
 // way back up. One plain, full-width button, at the very bottom,
-// above the footer, on every view except Home itself. One per page,
-// not repeated in every section. Source-level tests.
+// above the footer, on every view, including Home itself. One per
+// page, not repeated in every section. Source-level tests.
+// (Fix, 2026-11-29): the button was hidden on Home at first, so
+// Richard, at the bottom of Home, scrolled down past the medical
+// advice box, found no button. On Home it stays too, and tapping it
+// scrolls back to the top of Home.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -35,15 +39,24 @@ test("the button sits at the very bottom, above the footer, once", () => {
   assert.equal(src.split("<ReturnHomeButton").length - 1, 1, "the button must be rendered exactly once");
 });
 
-test("the button shows on every long view except Home itself", () => {
+test("the button shows on Home too, at the bottom of Home", () => {
+  // The first build hid it on Home, where it would point at itself —
+  // and Richard, at the bottom of Home, found no button. It is now
+  // rendered unconditionally: no tab gate in front of it.
   const renderAt = src.indexOf("<ReturnHomeButton onGoHome=");
-  const cond = src.slice(renderAt - 700, renderAt);
-  assert.ok(cond.includes('tab !== "home"'), "the button must show on any tab that is not Home");
-  assert.ok(cond.includes("cozyRoomOpen"), "the button must show in the Cozy Room, even when the tab underneath is Home");
-  assert.ok(cond.includes("siteMapOpen"), "the button must show on the Map and the gazebo, even when the tab underneath is Home");
-  assert.ok(cond.includes("spiritGuideOpen"), "the button must show on the spirit guide view");
-  assert.ok(cond.includes("showTerms"), "the button must show on the Terms page");
-  assert.ok(cond.includes("surfCategory"), "the button must show while riding out an urge");
+  const before = src.slice(Math.max(0, renderAt - 600), renderAt);
+  assert.ok(!before.includes('tab !== "home"'), "the button must not be gated on the tab being Home");
+  assert.ok(!before.includes("cozyRoomOpen"), "the button must not need an overlay open to show");
+});
+
+test("on Home, tapping it scrolls back to the top of Home", () => {
+  // goToTab("home") always scrolls to the top, even when the tab
+  // is already Home — so the button, at the bottom of Home, is a
+  // way back to the top of Home, not a dead tap.
+  const go = src.slice(src.indexOf("const goToTab = (t: TabId) => {"), src.indexOf("const goToTab = (t: TabId) => {") + 500);
+  assert.ok(go.includes('setTab(t)'), "going home must switch to the Home tab");
+  assert.ok(go.includes("scrollTo(0, 0)"), "going home must land at the top, even from Home itself");
+  assert.ok(!go.includes('if (t === tab)'), "going home must not short-circuit when already on Home");
 });
 
 test("tapping it goes Home at the top, closing anything open", () => {

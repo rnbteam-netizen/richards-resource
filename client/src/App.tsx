@@ -1010,6 +1010,26 @@ function SunriseHero() {
 }
 
 // A row of spring flowers along the bottom of the page.
+/* ---------- Return to Home, at the bottom of scrolling ---------- */
+// (Richard, 2026-11-29): "We please need 'return to home' at the
+// bottom of scrolling." At the bottom of a long page — a tab, the
+// Map, the Cozy Room, the gazebo, the Terms — there was no way home
+// except scrolling all the way back up. One plain, full-width button,
+// at the very bottom, above the footer, on every view except Home
+// itself. One per page, not repeated in every section. It goes through
+// goToTab("home"), which closes anything open on top of the tab and
+// lands on Home at the top — not the same as the in-page "Back"
+// buttons, which go back to the tab the visitor came from.
+function ReturnHomeButton({ onGoHome }: { onGoHome: () => void }) {
+  return (
+    <div className="mt-8">
+      <button type="button" onClick={onGoHome} aria-label="Return to Home" className="felt-btn min-h-11 w-full rounded-[var(--radius)] bg-[var(--accent)] px-4 py-3 text-lg font-bold text-white">
+        🏠 Return to Home
+      </button>
+    </div>
+  );
+}
+
 function MeadowFooter({ onTerms }: { onTerms: () => void }) {
   return (
     <footer className="mt-12">
@@ -9172,6 +9192,15 @@ export function App() {
               </>
             )}
           </div>
+        )}
+
+        {/* Return to Home (Richard, 2026-11-29): at the bottom of
+            scrolling, above the footer, on every view except Home
+            itself — a tab, the Map, the Cozy Room, the gazebo, the
+            Terms, or an urge surf. Not on Home: Home is already
+            home, and the button would point at itself. */}
+        {(tab !== "home" || cozyRoomOpen || spiritGuideOpen || siteMapOpen || showTerms || surfCategory != null) && (
+          <ReturnHomeButton onGoHome={() => goToTab("home")} />
         )}
 
         <MeadowFooter onTerms={() => setShowTerms(true)} />

@@ -8,6 +8,7 @@ import myLifeGarden from "./assets/my-life-garden.webp";
 import myLifeGardenGazebo from "./assets/my-life-garden-gazebo.webp";
 import myLifeGardenCozyRoom from "./assets/my-life-garden-cozy-room.webp";
 import { shareApp } from "./share";
+import { MY_MUSIC_COUNT, myMusicLabel, isMyMusicAudioFile, loadMyMusicSongs, loadMyMusicBlob, saveMyMusicSong, deleteMyMusicSong, type MyMusicSong } from "./my-music";
 import { searchApp, loadLastPlace, saveLastPlace, LAST_PLACE_LABELS } from "./search";
 import { MY_MUSE_URL, RETURN_TO_MY_RR_URL } from "./my-muse";
 
@@ -6422,7 +6423,55 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
   const [gazeboMusicVolume, setGazeboMusicVolume] = useState(55);
   useEffect(() => {
     sounds.setGazeboMusicVolume((gazeboMusicVolume / 100) * 0.4);
+    const audio = myMusicAudioRef.current;
+    if (audio) audio.volume = (gazeboMusicVolume / 100) * 0.4;
   }, [gazeboMusicVolume]);
+  // My music in the gazebo (Richard, 2026-11-29): "Can I play my
+  // own music?" — six slots, "My music 1" to "My music 6", just
+  // like the Cozy Room photos. Tap a slot, choose a song from
+  // your own phone, done — choosing it saves it on your phone
+  // (IndexedDB, local only, see my-music.ts), so there is NO
+  // save button: no separate Save step, no Save button to hunt
+  // for. It stays there until you Clear/Remove it. Nothing is
+  // uploaded, nothing is sent anywhere, no points for choosing
+  // or playing. One song at a time: playing My music stops a
+  // background tone, and playing a background tone stops My
+  // music. It stops when you leave the gazebo, like the tones.
+  const [myMusicSongs, setMyMusicSongs] = useState<MyMusicSong[]>([]);
+  const [myMusicPlaying, setMyMusicPlaying] = useState<number | null>(null);
+  const [myMusicUrls, setMyMusicUrls] = useState<Record<number, string>>({});
+  const [myMusicNotice, setMyMusicNotice] = useState<string | null>(null);
+  const [myMusicChoosingSlot, setMyMusicChoosingSlot] = useState<number | null>(null);
+  const myMusicFileRef = useRef<HTMLInputElement | null>(null);
+  const myMusicAudioRef = useRef<HTMLAudioElement | null>(null);
+  const myMusicUrlsRef = useRef<Record<number, string>>({});
+  const myMusicMemoryRef = useRef<Map<number, Blob>>(new Map());
+  // Load the saved songs when the garden opens, and make a
+  // playable address for each one on this phone only — the
+  // address is made here, from the song kept on this phone,
+  // so tapping Play can start at once, in the tap itself.
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const songs = await loadMyMusicSongs();
+      if (!alive) return;
+      setMyMusicSongs(songs);
+      const urls: Record<number, string> = {};
+      for (const song of songs) {
+        const blob = await loadMyMusicBlob(song.slot);
+        if (!blob) continue;
+        try { urls[song.slot] = URL.createObjectURL(blob); } catch { /* this song cannot play this visit */ }
+      }
+      if (!alive) {
+        Object.values(urls).forEach((u) => { try { URL.revokeObjectURL(u); } catch { /* nothing to do */ } });
+        return;
+      }
+      myMusicUrlsRef.current = urls;
+      setMyMusicUrls(urls);
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [gazeboBellEveryMinute, setGazeboBellEveryMinute] = useState(false);
   const chooseGazeboMusic = (kind: GazeboMusicKind) => {
     if (gazeboMusic === kind) {
@@ -6430,20 +6479,163 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
       setGazeboMusic(null);
       return;
     }
+    // One song at a time: a background tone stops My music.
+    stopMyMusic();
     sounds.prepareAudio();
     sounds.startGazeboMusic(kind);
     setGazeboMusic(kind);
   };
+  // My music helpers (Richard, 2026-11-29) — function
+  // declarations, so chooseGazeboMusic above can call
+  // stopMyMusic. The player is one plain audio element, made
+  // here, never sent anywhere: it only ever plays a song kept
+  // on this phone, from an address made on this phone.
+  function getMyMusicAudio(): HTMLAudioElement | null {
+    if (typeof window === "undefined" || typeof Audio === "undefined") return null;
+    if (!myMusicAudioRef.current) {
+      const audio = new Audio();
+      audio.preload = "auto";
+      audio.onended = () => setMyMusicPlaying(null);
+      myMusicAudioRef.current = audio;
+    }
+    return myMusicAudioRef.current;
+  }
+  function stopMyMusic(): void {
+    const audio = myMusicAudioRef.current;
+    if (audio) audio.pause();
+    setMyMusicPlaying(null);
+  }
+  function chooseMyMusicSlot(slot: number): void {
+    setMyMusicChoosingSlot(slot);
+    // The file picker must open in this tap, so the phone
+    // knows the visitor asked for it.
+    myMusicFileRef.current?.click();
+  }
+  function toggleMyMusic(slot: number): void {
+    if (myMusicPlaying === slot) { stopMyMusic(); return; }
+    const url = myMusicUrlsRef.current[slot] ?? myMusicUrls[slot];
+    if (!url) {
+      setMyMusicNotice(`${myMusicLabel(slot)} — tap it first to choose a song from your phone.`);
+      return;
+    }
+    // One song at a time: My music stops a background tone.
+    sounds.stopGazeboMusic();
+    setGazeboMusic(null);
+    const audio = getMyMusicAudio();
+    if (!audio) {
+      setMyMusicNotice("Your browser could not play this song on this phone.");
+      return;
+    }
+    audio.src = url;
+    audio.volume = (gazeboMusicVolume / 100) * 0.4;
+    audio.loop = false;
+    setMyMusicPlaying(slot);
+    setMyMusicNotice(null);
+    void audio.play().catch(() => {
+      setMyMusicPlaying(null);
+      setMyMusicNotice("That song could not be played on this phone.");
+    });
+  }
+  async function handleMyMusicFile(file: File | undefined): Promise<void> {
+    const slot = myMusicChoosingSlot;
+    setMyMusicChoosingSlot(null);
+    if (slot === null || !file) return;
+    if (!isMyMusicAudioFile(file)) {
+      setMyMusicNotice(`That file is not a song — please choose a music file for ${myMusicLabel(slot)}.`);
+      return;
+    }
+    if (myMusicPlaying === slot) stopMyMusic();
+    // Choosing saves it, on this phone only — no save button,
+    // no separate Save step (Richard, 2026-11-29: "Is there a
+    // save button?" — no, choosing is the saving).
+    const saved = await saveMyMusicSong(slot, file, file.name);
+    const oldUrl = myMusicUrlsRef.current[slot];
+    if (oldUrl) { try { URL.revokeObjectURL(oldUrl); } catch { /* nothing to do */ } }
+    let url = "";
+    try { url = URL.createObjectURL(file); } catch { url = ""; }
+    if (url) {
+      myMusicUrlsRef.current = { ...myMusicUrlsRef.current, [slot]: url };
+      setMyMusicUrls(myMusicUrlsRef.current);
+    }
+    if (saved) {
+      myMusicMemoryRef.current.delete(slot);
+      setMyMusicSongs((prev) => [...prev.filter((s) => s.slot !== slot), saved].sort((a, b) => a.slot - b.slot));
+      setMyMusicNotice(`${myMusicLabel(slot)} — saved on your phone.`);
+    } else {
+      // The browser could not keep it — it still plays this
+      // visit, from memory, and the gazebo says so plainly.
+      myMusicMemoryRef.current.set(slot, file);
+      setMyMusicSongs((prev) => [...prev.filter((s) => s.slot !== slot), { slot, name: file.name, type: file.type }].sort((a, b) => a.slot - b.slot));
+      setMyMusicNotice(`${myMusicLabel(slot)} — your browser could not keep this song, so it will play this visit only. Choose it again next time.`);
+    }
+  }
+  async function clearMyMusic(slot: number): Promise<void> {
+    if (myMusicPlaying === slot) stopMyMusic();
+    const oldUrl = myMusicUrlsRef.current[slot];
+    if (oldUrl) { try { URL.revokeObjectURL(oldUrl); } catch { /* nothing to do */ } }
+    const nextUrls = { ...myMusicUrlsRef.current };
+    delete nextUrls[slot];
+    myMusicUrlsRef.current = nextUrls;
+    setMyMusicUrls(nextUrls);
+    myMusicMemoryRef.current.delete(slot);
+    await deleteMyMusicSong(slot);
+    setMyMusicSongs((prev) => prev.filter((s) => s.slot !== slot));
+    setMyMusicNotice(`${myMusicLabel(slot)} — removed.`);
+  }
+  // One slot's buttons, in the panel or in the enlarged view.
+  // Empty: tap to choose a song. Filled: tap to play, tap
+  // again to stop — and a small Remove to empty it again.
+  function myMusicSlot(slot: number, enlarged: boolean) {
+    const song = myMusicSongs.find((s) => s.slot === slot) ?? null;
+    const playing = myMusicPlaying === slot;
+    const label = myMusicLabel(slot);
+    const playText = song
+      ? (playing ? `♪ ${label} — ${song.name} — playing` : `♪ ${label} — ${song.name}`)
+      : `♪ ${label} — tap to choose a song`;
+    const playAria = song
+      ? (playing ? `${label} — ${song.name} — playing, tap to stop` : `Play ${label} — ${song.name} in the gazebo`)
+      : `${label} — tap to choose a song from your phone`;
+    const stopProps = enlarged ? {
+      onTouchStart: (e: TouchEvent) => e.stopPropagation(),
+      onTouchEnd: (e: TouchEvent) => e.stopPropagation(),
+    } : {};
+    return (
+      <span key={slot} className="inline-flex items-center gap-1">
+        <button type="button" onClick={(e) => { if (enlarged) e.stopPropagation(); if (song) toggleMyMusic(slot); else chooseMyMusicSlot(slot); }} {...stopProps} aria-pressed={playing} aria-label={playAria} className={enlarged ? "min-h-11 rounded-full bg-white/90 px-3 py-2 font-bold text-[var(--text)]" : "min-h-11 rounded-[var(--radius)] border-2 border-[#9a5a90] bg-[var(--surface)] px-3 font-bold text-[var(--text)]"}>{playText}</button>
+        {song && (
+          <button type="button" onClick={(e) => { if (enlarged) e.stopPropagation(); void clearMyMusic(slot); }} {...stopProps} aria-label={`Remove ${label}`} className={enlarged ? "min-h-11 rounded-full bg-white/90 px-3 py-2 font-bold text-[var(--text)]" : "min-h-11 rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-3 font-bold text-[var(--text)]"}>✕ Remove</button>
+        )}
+      </span>
+    );
+  }
+  function myMusicSection(enlarged: boolean) {
+    const playingSong = myMusicPlaying !== null ? myMusicSongs.find((s) => s.slot === myMusicPlaying) ?? null : null;
+    return (
+      <div className={enlarged ? "mt-2 w-full max-w-md rounded-[var(--radius)] bg-white/90 px-3 py-2 text-center" : "bg-[var(--surface)] px-4 pb-4 text-center"} {...(enlarged ? { onTouchStart: (e: TouchEvent) => e.stopPropagation(), onTouchEnd: (e: TouchEvent) => e.stopPropagation(), onClick: (e) => e.stopPropagation() } : {})}>
+        <p className="font-bold leading-relaxed text-[var(--text)]">My music in the gazebo</p>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">Your own songs, from your phone — tap a slot to choose one, then tap it again to play it or stop it. No save button needed — choosing a song saves it on your phone, like your Cozy Room photos. Nothing is uploaded or sent anywhere.</p>
+        <div role="group" aria-label="My music in the gazebo" className="mt-2 flex flex-wrap justify-center gap-2">
+          {Array.from({ length: MY_MUSIC_COUNT }, (_, slot) => myMusicSlot(slot, enlarged))}
+        </div>
+        {playingSong && myMusicPlaying !== null && <p className="mt-2 text-sm font-bold leading-relaxed text-[var(--text)]">Playing {myMusicLabel(myMusicPlaying)} — {playingSong.name} — tap it again, or leave the gazebo, to stop.</p>}
+        {myMusicNotice && <p role="status" className="mt-2 text-sm leading-relaxed text-[var(--text)]">{myMusicNotice}</p>}
+      </div>
+    );
+  }
   useEffect(() => {
     if (selected !== "gazebo") {
       sounds.stopGazeboMusic();
       setGazeboMusic(null);
+      // My music stops when you leave the gazebo, like the tones.
+      if (myMusicAudioRef.current) myMusicAudioRef.current.pause();
+      setMyMusicPlaying(null);
       setGazeboBellEveryMinute(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
   useEffect(() => () => {
     sounds.stopGazeboMusic();
+    if (myMusicAudioRef.current) myMusicAudioRef.current.pause();
   }, []);
   useEffect(() => {
     if (!gazeboBellEveryMinute || selected !== "gazebo") return;
@@ -6807,9 +6999,17 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
                         <div className="mt-3 text-left">
                           <label htmlFor="gazebo-music-volume" className="text-sm font-semibold text-[var(--text)]">Background tones volume</label>
                           <input id="gazebo-music-volume" type="range" min={0} max={100} value={gazeboMusicVolume} onChange={(e) => setGazeboMusicVolume(Number(e.target.value))} aria-label="Background tones volume" className="mt-1 w-full" />
-                          <p className="mt-1 text-sm text-[var(--dim)]">This is the background tones&apos; own volume, inside the app — sound still follows your phone&apos;s volume and silent switch.</p>
+                          <p className="mt-1 text-sm text-[var(--dim)]">This is the background tones&apos; own volume, inside the app — sound still follows your phone&apos;s volume and silent switch. It also sets the volume for My music.</p>
                         </div>
                       </div>
+                      {/* My music in the gazebo (Richard, 2026-11-29):
+                          the visitor's own songs, six slots — the
+                          file picker below is shared by the panel
+                          and the enlarged view, and it opens only
+                          from a tap on a slot, so the phone knows
+                          the visitor asked for it. */}
+                      <input ref={myMusicFileRef} type="file" accept="audio/*" aria-label="Choose a song from your phone" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void handleMyMusicFile(file); }} />
+                      {myMusicSection(false)}
                     </figure>
                     {gazeboZoomed && (
                       <div role="dialog" aria-label="The gazebo, enlarged" className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/80 p-4" style={{ touchAction: "none" }} onClick={(e) => { if (e.target === e.currentTarget) closeGazeboZoom(); }} onTouchStart={gazeboZoomTouchStart} onTouchMove={gazeboZoomTouchMove} onTouchEnd={gazeboZoomTouchEnd} onWheel={gazeboZoomWheel}>
@@ -6856,7 +7056,15 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
                           <div className="mt-2 w-full max-w-md rounded-[var(--radius)] bg-white/90 px-3 py-2" onTouchStart={(e) => e.stopPropagation()} onTouchEnd={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
                             <label htmlFor="gazebo-music-volume-enlarged" className="text-sm font-semibold text-[var(--text)]">Background tones volume</label>
                             <input id="gazebo-music-volume-enlarged" type="range" min={0} max={100} value={gazeboMusicVolume} onChange={(e) => setGazeboMusicVolume(Number(e.target.value))} aria-label="Background tones volume" className="mt-1 w-full" />
+                            <p className="mt-1 text-sm text-[var(--dim)]">It also sets the volume for My music.</p>
                           </div>
+                          {/* My music in the enlarged gazebo too —
+                              the same six slots, while you are
+                              there in the picture. Taps must not
+                              reach the dialog's touch handlers, so
+                              they stop here, like the bell and the
+                              tones. */}
+                          {myMusicSection(true)}
                         </div>
                       </div>
                     )}

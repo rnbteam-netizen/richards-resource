@@ -20,8 +20,13 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const src = readFileSync(path.join(root, "client", "src", "App.tsx"), "utf8");
 const sound = readFileSync(path.join(root, "client", "src", "sound.ts"), "utf8");
 // The gazebo stop in the Map — the figure with the pic, the
-// caption, and the enlarged view.
-const gazebo = src.slice(src.indexOf('{open && stop.id === "gazebo"'), src.indexOf('{open && stop.id === "gazebo"') + 9000);
+// caption, and the enlarged view. The slice runs to the end of
+// the gazebo figure (the comment after it), not a fixed length:
+// the panel grew on 2026-11-29 with the My music section, and
+// a fixed 9,000 characters no longer reached the enlarged view.
+const gazeboStart = src.indexOf('{open && stop.id === "gazebo"');
+const gazeboEnd = src.indexOf("Gazebo pic is now above the stop button", gazeboStart);
+const gazebo = src.slice(gazeboStart, gazeboEnd === -1 ? gazeboStart + 14000 : gazeboEnd);
 
 test("the gazebo bell is a small Web Audio bell, not the big carnival bell and not a file", () => {
   // A bell of its own, softer and higher than the Happy Button's

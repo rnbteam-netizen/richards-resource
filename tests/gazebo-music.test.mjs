@@ -75,7 +75,10 @@ test("the music is off by default and only starts from a tap", () => {
   assert.ok(starts.length >= 1, "there must be a start call for the chosen piece");
   for (const start of starts) {
     const around = src.slice(Math.max(0, start.index - 300), start.index);
-    assert.ok(around.includes("onClick") || around.includes("chooseGazeboMusic"),
+    // The Cozy Room plays the same tones through the same
+    // engine, from its own tap handler (chooseCozyMusic) —
+    // still only from a tap on a music choice, never on load.
+    assert.ok(around.includes("onClick") || around.includes("chooseGazeboMusic") || around.includes("chooseCozyMusic"),
       "the music must only start from a tap on a music choice");
   }
   // Opening the gazebo must not start music.
@@ -157,10 +160,11 @@ test("the gazebo has a background-tones volume control, off by default in loudne
   assert.ok(sound.includes("GAZEBO_MUSIC_VOLUME_MAX = 0.4"), "the music volume must top out at 0.4");
   assert.ok(sound.includes("setGazeboMusicVolume(volume: number): void"), "the engine must offer setGazeboMusicVolume");
   // The gazebo has a slider in the panel and in the enlarged
-  // view, following the breathing exercise's calm-tone slider.
+  // view, and the Cozy Room has its own (Richard, 2026-11-29),
+  // all following the breathing exercise's calm-tone slider.
   assert.ok(src.includes('aria-label="Background tones volume"'), "the gazebo must have a background-tones volume control");
   assert.ok(src.includes("sounds.setGazeboMusicVolume((gazeboMusicVolume / 100) * 0.4)"), "the slider must set the tones volume like the calm-tone slider does");
   assert.ok(src.includes("const [gazeboMusicVolume, setGazeboMusicVolume] = useState(55);"), "the volume must start at 55% — 0.22, the same as the calm tone");
-  assert.equal((src.match(/aria-label="Background tones volume"/g) ?? []).length, 2, "the volume control must be in the gazebo panel and in the enlarged view");
+  assert.equal((src.match(/aria-label="Background tones volume"/g) ?? []).length, 3, "the volume control must be in the gazebo panel, in the enlarged view, and in the Cozy Room");
   assert.ok(!src.includes('aria-label="Gazebo music volume"'), "the old music volume label must be gone");
 });

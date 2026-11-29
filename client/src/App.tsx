@@ -7540,7 +7540,7 @@ const GARDEN_ROOM_FRAME_POSITIONS = [
   "right-[4%] top-[29%]",
 ];
 
-function CozyRoomVisual({ trophies, books, frames, onAddPhoto, onClearFrame, onEnlarge, interactive = true }: {
+function CozyRoomVisual({ trophies, books, frames, onAddPhoto, onClearFrame, onEnlarge, interactive = true, showFrames = true }: {
   trophies: string[];
   books: GardenBook[];
   frames: (string | null)[];
@@ -7557,6 +7557,12 @@ function CozyRoomVisual({ trophies, books, frames, onAddPhoto, onClearFrame, onE
   // opening the photo library.
   onEnlarge?: () => void;
   interactive?: boolean;
+  // "See my photos" (Richard, 2026-11-29): the photos in the
+  // frames on the walls block the view of the beautiful room,
+  // so they stay behind a little button unless the visitor
+  // asks to see them. When false, the room picture stands
+  // clear — no frames over it, no photo in the way.
+  showFrames?: boolean;
 }) {
   const shownTrophies = trophies.slice(0, 12);
   const extraTrophies = trophies.length - shownTrophies.length;
@@ -7573,8 +7579,10 @@ function CozyRoomVisual({ trophies, books, frames, onAddPhoto, onClearFrame, onE
       } : {})}
     >
       <img src={myLifeGardenCozyRoom} alt="My Cozy Room — a cozy warm fireplace-lit sitting room with one candle on the mantle, beige rugs, books on the shorter shelf, a taller shelf sparse with two or three empty frames, and a few empty picture frames on the walls" className="w-full" />
-      {/* Photos in the frames on the walls — tap a frame to pick one. */}
-      {frames.map((photo, slot) => (
+      {/* Photos in the frames on the walls — tap a frame to pick one.
+          Only when the visitor asked to see them ("See my photos"):
+          otherwise the frames would cover the beautiful room. */}
+      {showFrames && frames.map((photo, slot) => (
         <div key={slot} onClick={(e) => e.stopPropagation()} className={`absolute w-[24%] ${GARDEN_ROOM_FRAME_POSITIONS[slot] ?? "left-[4%] top-[5%]"}`}>
           {interactive ? (
             <label htmlFor={`garden-room-frame-${slot}`} className={`relative block aspect-[4/3] cursor-pointer overflow-hidden rounded-sm border-4 ${photo ? "border-[#8a6b4f]" : "border-dashed border-[#8a6b4f] bg-black/20"}`}>
@@ -7640,6 +7648,67 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
   const [bookKind, setBookKind] = useState<GardenBookKind>("favourite");
   const [bookNote, setBookNote] = useState<string | null>(null);
   const [frameNote, setFrameNote] = useState<string | null>(null);
+  // "See my photos" (Richard, 2026-11-29): the photos in the
+  // frames on the walls block the view of the beautiful room —
+  // his photo of Brian and him on the rim of the Grand Canyon
+  // among them. So the frames stay behind a little button, like
+  // "See my books": tap it to see your photos, tap it again to
+  // hide them and see the room clear. Off to start with — the
+  // room first, photos only when asked for. Nothing is deleted:
+  // the photos are still kept, on this phone only.
+  const [showPhotos, setShowPhotos] = useState(false);
+  // Music in the Cozy Room (Richard, 2026-11-29): the same
+  // three slow chord background tones and the same My music
+  // 1–6 as the gazebo, below the picture, never over it, so
+  // the room stays clear to look at. Same engine, same volume
+  // slider pattern, tap to play / tap again to stop, one at a
+  // time, stops when you leave the room. No points.
+  const [cozyMusic, setCozyMusic] = useState<GazeboMusicKind | null>(null);
+  const [cozyMusicVolume, setCozyMusicVolume] = useState(55);
+  const [cozyMyMusicSongs, setCozyMyMusicSongs] = useState<MyMusicSong[]>([]);
+  const [cozyMyMusicPlaying, setCozyMyMusicPlaying] = useState<number | null>(null);
+  const [cozyMyMusicUrls, setCozyMyMusicUrls] = useState<Record<number, string>>({});
+  const [cozyMyMusicNotice, setCozyMyMusicNotice] = useState<string | null>(null);
+  const [cozyMyMusicChoosingSlot, setCozyMyMusicChoosingSlot] = useState<number | null>(null);
+  const cozyMyMusicFileRef = useRef<HTMLInputElement | null>(null);
+  const cozyMyMusicAudioRef = useRef<HTMLAudioElement | null>(null);
+  const cozyMyMusicUrlsRef = useRef<Record<number, string>>({});
+  const cozyMyMusicMemoryRef = useRef<Map<number, Blob>>(new Map());
+  useEffect(() => {
+    sounds.setGazeboMusicVolume((cozyMusicVolume / 100) * 0.4);
+    const audio = cozyMyMusicAudioRef.current;
+    if (audio) audio.volume = (cozyMusicVolume / 100) * 0.4;
+  }, [cozyMusicVolume]);
+  // Load the saved songs when the room opens, and make a
+  // playable address for each one on this phone only — the
+  // same as the gazebo, so a song chosen there plays here too.
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const songs = await loadMyMusicSongs();
+      if (!alive) return;
+      setCozyMyMusicSongs(songs);
+      const urls: Record<number, string> = {};
+      for (const song of songs) {
+        const blob = await loadMyMusicBlob(song.slot);
+        if (!blob) continue;
+        try { urls[song.slot] = URL.createObjectURL(blob); } catch { /* this song cannot play this visit */ }
+      }
+      if (!alive) {
+        Object.values(urls).forEach((u) => { try { URL.revokeObjectURL(u); } catch { /* nothing to do */ } });
+        return;
+      }
+      cozyMyMusicUrlsRef.current = urls;
+      setCozyMyMusicUrls(urls);
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Music stops when you leave the Cozy Room, like the gazebo.
+  useEffect(() => () => {
+    sounds.stopGazeboMusic();
+    if (cozyMyMusicAudioRef.current) cozyMyMusicAudioRef.current.pause();
+  }, []);
   const addBook = () => {
     const title = bookTitle.trim().slice(0, 80);
     if (!title) { setBookNote("Type a book title first, then tap Add a book."); return; }
@@ -7680,6 +7749,149 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
     setFrames(next);
     if (next.every((f) => f === null)) safeLocalRemove(LIFE_GARDEN_FRAMES_KEY); else safeLocalSet(LIFE_GARDEN_FRAMES_KEY, JSON.stringify(next));
   };
+  // Cozy Room music helpers — the same three tones and the same
+  // My music slots as the gazebo, in the Cozy Room. One song at
+  // a time: a background tone stops My music, and My music stops
+  // a background tone. Choosing a song saves it on this phone,
+  // like the Cozy Room photos — no save button, nothing uploaded.
+  const chooseCozyMusic = (kind: GazeboMusicKind) => {
+    if (cozyMusic === kind) {
+      sounds.stopGazeboMusic();
+      setCozyMusic(null);
+      return;
+    }
+    stopCozyMyMusic();
+    sounds.prepareAudio();
+    sounds.startGazeboMusic(kind);
+    setCozyMusic(kind);
+  };
+  function getCozyMyMusicAudio(): HTMLAudioElement | null {
+    if (typeof window === "undefined" || typeof Audio === "undefined") return null;
+    if (!cozyMyMusicAudioRef.current) {
+      const audio = new Audio();
+      audio.preload = "auto";
+      audio.onended = () => setCozyMyMusicPlaying(null);
+      cozyMyMusicAudioRef.current = audio;
+    }
+    return cozyMyMusicAudioRef.current;
+  }
+  function stopCozyMyMusic(): void {
+    const audio = cozyMyMusicAudioRef.current;
+    if (audio) audio.pause();
+    setCozyMyMusicPlaying(null);
+  }
+  function chooseCozyMyMusicSlot(slot: number): void {
+    setCozyMyMusicChoosingSlot(slot);
+    // The file picker must open in this tap, so the phone
+    // knows the visitor asked for it.
+    cozyMyMusicFileRef.current?.click();
+  }
+  function toggleCozyMyMusic(slot: number): void {
+    if (cozyMyMusicPlaying === slot) { stopCozyMyMusic(); return; }
+    const url = cozyMyMusicUrlsRef.current[slot] ?? cozyMyMusicUrls[slot];
+    if (!url) {
+      setCozyMyMusicNotice(`${myMusicLabel(slot)} — tap it first to choose a song from your phone.`);
+      return;
+    }
+    // One song at a time: My music stops a background tone.
+    sounds.stopGazeboMusic();
+    setCozyMusic(null);
+    const audio = getCozyMyMusicAudio();
+    if (!audio) {
+      setCozyMyMusicNotice("Your browser could not play this song on this phone.");
+      return;
+    }
+    audio.src = url;
+    audio.volume = (cozyMusicVolume / 100) * 0.4;
+    audio.loop = false;
+    setCozyMyMusicPlaying(slot);
+    setCozyMyMusicNotice(null);
+    void audio.play().catch(() => {
+      setCozyMyMusicPlaying(null);
+      setCozyMyMusicNotice("That song could not be played on this phone.");
+    });
+  }
+  async function handleCozyMyMusicFile(file: File | undefined): Promise<void> {
+    const slot = cozyMyMusicChoosingSlot;
+    setCozyMyMusicChoosingSlot(null);
+    if (slot === null || !file) return;
+    if (!isMyMusicAudioFile(file)) {
+      setCozyMyMusicNotice(`That file is not a song — please choose a music file for ${myMusicLabel(slot)}.`);
+      return;
+    }
+    if (cozyMyMusicPlaying === slot) stopCozyMyMusic();
+    // Choosing saves it, on this phone only — no save button,
+    // no separate Save step.
+    const saved = await saveMyMusicSong(slot, file, file.name);
+    const oldUrl = cozyMyMusicUrlsRef.current[slot];
+    if (oldUrl) { try { URL.revokeObjectURL(oldUrl); } catch { /* nothing to do */ } }
+    let url = "";
+    try { url = URL.createObjectURL(file); } catch { url = ""; }
+    if (url) {
+      cozyMyMusicUrlsRef.current = { ...cozyMyMusicUrlsRef.current, [slot]: url };
+      setCozyMyMusicUrls(cozyMyMusicUrlsRef.current);
+    }
+    if (saved) {
+      cozyMyMusicMemoryRef.current.delete(slot);
+      setCozyMyMusicSongs((prev) => [...prev.filter((s) => s.slot !== slot), saved].sort((a, b) => a.slot - b.slot));
+      setCozyMyMusicNotice(`${myMusicLabel(slot)} — saved on your phone.`);
+    } else {
+      // The browser could not keep it — it still plays this
+      // visit, from memory, and the room says so plainly.
+      cozyMyMusicMemoryRef.current.set(slot, file);
+      setCozyMyMusicSongs((prev) => [...prev.filter((s) => s.slot !== slot), { slot, name: file.name, type: file.type }].sort((a, b) => a.slot - b.slot));
+      setCozyMyMusicNotice(`${myMusicLabel(slot)} — your browser could not keep this song, so it will play this visit only. Choose it again next time.`);
+    }
+  }
+  async function clearCozyMyMusic(slot: number): Promise<void> {
+    if (cozyMyMusicPlaying === slot) stopCozyMyMusic();
+    const oldUrl = cozyMyMusicUrlsRef.current[slot];
+    if (oldUrl) { try { URL.revokeObjectURL(oldUrl); } catch { /* nothing to do */ } }
+    const nextUrls = { ...cozyMyMusicUrlsRef.current };
+    delete nextUrls[slot];
+    cozyMyMusicUrlsRef.current = nextUrls;
+    setCozyMyMusicUrls(nextUrls);
+    cozyMyMusicMemoryRef.current.delete(slot);
+    await deleteMyMusicSong(slot);
+    setCozyMyMusicSongs((prev) => prev.filter((s) => s.slot !== slot));
+    setCozyMyMusicNotice(`${myMusicLabel(slot)} — removed.`);
+  }
+  // One slot's buttons. Empty: tap to choose a song. Filled:
+  // tap to play, tap again to stop — and a small Remove to
+  // empty it again.
+  function cozyMyMusicSlot(slot: number) {
+    const song = cozyMyMusicSongs.find((s) => s.slot === slot) ?? null;
+    const playing = cozyMyMusicPlaying === slot;
+    const label = myMusicLabel(slot);
+    const playText = song
+      ? (playing ? `♪ ${label} — ${song.name} — playing` : `♪ ${label} — ${song.name}`)
+      : `♪ ${label} — tap to choose a song`;
+    const playAria = song
+      ? (playing ? `${label} — ${song.name} — playing, tap to stop` : `Play ${label} — ${song.name} in the Cozy Room`)
+      : `${label} — tap to choose a song from your phone`;
+    return (
+      <span key={slot} className="inline-flex items-center gap-1">
+        <button type="button" onClick={() => { if (song) toggleCozyMyMusic(slot); else chooseCozyMyMusicSlot(slot); }} aria-pressed={playing} aria-label={playAria} className="min-h-11 rounded-[var(--radius)] border-2 border-[#9a5a90] bg-[var(--surface)] px-3 font-bold text-[var(--text)]">{playText}</button>
+        {song && (
+          <button type="button" onClick={() => { void clearCozyMyMusic(slot); }} aria-label={`Remove ${label}`} className="min-h-11 rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-3 font-bold text-[var(--text)]">✕ Remove</button>
+        )}
+      </span>
+    );
+  }
+  function cozyMyMusicSection() {
+    const playingSong = cozyMyMusicPlaying !== null ? cozyMyMusicSongs.find((s) => s.slot === cozyMyMusicPlaying) ?? null : null;
+    return (
+      <div className="mt-4">
+        <p className="font-bold leading-relaxed text-[var(--text)]">My music in the Cozy Room</p>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">Your own songs, from your phone — tap a slot to choose one, then tap it again to play it or stop it. No save button needed — choosing a song saves it on your phone, like your Cozy Room photos. Nothing is uploaded or sent anywhere.</p>
+        <div role="group" aria-label="My music in the Cozy Room" className="mt-2 flex flex-wrap gap-2">
+          {Array.from({ length: MY_MUSIC_COUNT }, (_, slot) => cozyMyMusicSlot(slot))}
+        </div>
+        {playingSong && cozyMyMusicPlaying !== null && <p className="mt-2 text-sm font-bold leading-relaxed text-[var(--text)]">Playing {myMusicLabel(cozyMyMusicPlaying)} — {playingSong.name} — tap it again, or leave the Cozy Room, to stop.</p>}
+        {cozyMyMusicNotice && <p role="status" className="mt-2 text-sm leading-relaxed text-[var(--text)]">{cozyMyMusicNotice}</p>}
+      </div>
+    );
+  }
   return (
     <div>
       <button type="button" onClick={onGoHome} className="min-h-11 rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">
@@ -7692,10 +7904,17 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
           "friend" stays only when no name is saved. */}
       <p className="mt-4 text-center font-display text-xl font-bold text-[var(--accent)]">Welcome, {gardenName ? gardenName : "friend"}</p>
       <div className="mt-4 overflow-hidden rounded-[var(--radius)] border-2 border-[var(--leaf)]">
-        <CozyRoomVisual trophies={trophies} books={books} frames={frames} onAddPhoto={(slot, file) => { void addPhoto(slot, file); }} onClearFrame={clearFrame} onEnlarge={() => setZoomed(true)} />
+        <CozyRoomVisual trophies={trophies} books={books} frames={frames} onAddPhoto={(slot, file) => { void addPhoto(slot, file); }} onClearFrame={clearFrame} onEnlarge={() => setZoomed(true)} showFrames={showPhotos} />
       </div>
       <button type="button" onClick={() => setZoomed(true)} className="mt-2 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">
         Tap the photo to see it bigger.
+      </button>
+      {/* "See my photos" (Richard, 2026-11-29): a little button,
+          like "See my books" — the photos stay behind it, so the
+          beautiful room stands clear until the visitor asks to
+          see them. Tap to see them, tap again to hide them. */}
+      <button type="button" onClick={() => setShowPhotos((show) => !show)} aria-pressed={showPhotos} aria-label={showPhotos ? "Hide my photos — see the Cozy Room clear again" : "See my photos — show the photos in my Cozy Room frames"} className="mt-2 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">
+        {showPhotos ? "Hide my photos" : "See my photos"}
       </button>
       {zoomed && (
         <div role="dialog" aria-label="My Cozy Room, enlarged" className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 p-4" onClick={() => setZoomed(false)}>
@@ -7716,7 +7935,7 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
                 it, as before; a drag scrolls instead. */}
             <div className="overflow-x-auto rounded-[var(--radius)]">
               <div className="w-[180%] min-w-[620px]">
-                <CozyRoomVisual trophies={trophies} books={books} frames={frames} onAddPhoto={(slot, file) => { void addPhoto(slot, file); }} onClearFrame={clearFrame} interactive={false} />
+                <CozyRoomVisual trophies={trophies} books={books} frames={frames} onAddPhoto={(slot, file) => { void addPhoto(slot, file); }} onClearFrame={clearFrame} interactive={false} showFrames={showPhotos} />
               </div>
             </div>
             <p className="mt-2 text-center font-semibold text-white">Drag sideways to look around the room, up close.</p>
@@ -7791,6 +8010,10 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
         )}
         <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">Your books stay on this phone only — nothing is sent anywhere.</p>
       </Section>
+      {/* "See my photos": the frames live behind the button
+          above, so this section only shows when the visitor
+          asked to see them — the room above stays clear. */}
+      {showPhotos && (
       <Section title="Your picture frames">
         <p className="leading-relaxed text-[var(--text)]">
           Tap a frame, pick a photo from your own photo library — in the picture above, or below.
@@ -7823,6 +8046,37 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
         </div>
         {frameNote && <p role="status" className="mt-2 font-bold text-[var(--text)]">{frameNote}</p>}
         <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">Your photos stay on this phone only — nothing is sent anywhere. A photo is shrunk before it is kept.</p>
+      </Section>
+      )}
+      {/* Music in the Cozy Room (Richard, 2026-11-29): the same
+          beautiful tones and music choices as the gazebo — the
+          three slow chord background tones and My music 1–6 —
+          in a section below the picture, never over it, so the
+          room stays clear to look at. Tap one to play it, tap
+          it again to stop; it stops when you leave the room. */}
+      <Section title="Music in the Cozy Room">
+        <p className="leading-relaxed text-[var(--text)]">
+          The same tones and your own songs as the gazebo — soft and slow, here below the picture, so the room stays clear to look at.
+        </p>
+        <p className="mt-3 font-bold leading-relaxed text-[var(--text)]">Choose background tones in the Cozy Room</p>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">Original tones, made here for the Cozy Room — soft and slow. Tap one to play it, tap it again to stop.</p>
+        <div role="group" aria-label="Choose background tones in the Cozy Room" className="mt-2 flex flex-wrap gap-2">
+          {GAZEBO_MUSIC_KINDS.map((kind, i) => (
+            <button key={kind.id} type="button" onClick={() => chooseCozyMusic(kind.id)} aria-pressed={cozyMusic === kind.id} aria-label={cozyMusic === kind.id ? `Background tone ${i + 1} — playing, tap to stop` : `Play background tone ${i + 1} in the Cozy Room`} className="min-h-11 rounded-[var(--radius)] border-2 border-[#9a5a90] bg-[var(--surface)] px-3 font-bold text-[var(--text)]">{cozyMusic === kind.id ? `♪ Background tone ${i + 1} — playing` : `♪ Background tone ${i + 1}`}</button>
+          ))}
+        </div>
+        {cozyMusic && <p className="mt-2 text-sm font-bold leading-relaxed text-[var(--text)]">Playing background tone {GAZEBO_MUSIC_KINDS.findIndex((k) => k.id === cozyMusic) + 1} — tap it again, or leave the Cozy Room, to stop.</p>}
+        <div className="mt-3">
+          <label htmlFor="cozy-music-volume" className="text-sm font-semibold text-[var(--text)]">Background tones volume</label>
+          <input id="cozy-music-volume" type="range" min={0} max={100} value={cozyMusicVolume} onChange={(e) => setCozyMusicVolume(Number(e.target.value))} aria-label="Background tones volume" className="mt-1 w-full" />
+          <p className="mt-1 text-sm text-[var(--dim)]">This is the background tones&apos; own volume, inside the app — sound still follows your phone&apos;s volume and silent switch. It also sets the volume for My music.</p>
+        </div>
+        {/* My music in the Cozy Room — the same six slots as the
+            gazebo, sharing the songs kept on this phone, so a
+            song chosen in the gazebo plays here too. The file
+            picker opens only from a tap on a slot. */}
+        <input ref={cozyMyMusicFileRef} type="file" accept="audio/*" aria-label="Choose a song from your phone" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; void handleCozyMyMusicFile(file); }} />
+        {cozyMyMusicSection()}
       </Section>
       <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
         What is in your Cozy Room stays on this phone, in this browser only — nothing is sent anywhere.

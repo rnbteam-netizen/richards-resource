@@ -1,5 +1,4 @@
-// Kind check-in notifications (Richard, 2026-11-29): "Would you
-// mind, if RR checked in with you from time to time? Yes, How
+// Kind check-in notifications (Richard, 2026-11-29): "Would you like RR to check in with you from time to time? Yes, How
 // often? No, you can change this later." — and the check-in
 // itself, in Richard's words: "RR here — Checking in. Haven't
 // seen activity in your Life Garden for a while. How are things
@@ -37,7 +36,7 @@ export const KIND_CHECKINS_KEY = "richards-resource:kind-checkins:v1";
 // wrote "on your in Life Garden" — the check-in says "in your
 // Life Garden").
 export const KIND_CHECKIN_ASK =
-  "Would you mind, if RR checked in with you from time to time?";
+  "Would you like RR to check in with you from time to time?";
 export const KIND_CHECKIN_NO_LABEL = "No, you can change this later.";
 export const KIND_CHECKIN_MESSAGE =
   "RR here — Checking in. Haven't seen activity in your Life Garden for a while. How are things going?";

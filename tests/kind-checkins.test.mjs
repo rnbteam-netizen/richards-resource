@@ -1,5 +1,5 @@
 // Kind check-in notifications (Richard, 2026-11-29):
-//   "Would you mind, if RR checked in with you from time to
+//   "Would you like RR to check in with you from time to
 //   time? Yes, How often? No, you can change this later."
 //   "RR here — Checking in. Haven't seen activity in your
 //   Life Garden for a while. How are things going?"
@@ -37,7 +37,7 @@ const card = src.slice(cardStart, cardEnd === -1 ? cardStart + 12000 : cardEnd);
 test("the opt-in ask uses Richard's wording, verbatim", () => {
   assert.equal(
     KIND_CHECKIN_ASK,
-    "Would you mind, if RR checked in with you from time to time?",
+    "Would you like RR to check in with you from time to time?",
     "the ask must be Richard's words",
   );
   assert.equal(
@@ -49,6 +49,20 @@ test("the opt-in ask uses Richard's wording, verbatim", () => {
   assert.ok(src.includes("{KIND_CHECKIN_ASK}"), "Home must show the ask");
   assert.ok(src.includes("{KIND_CHECKIN_NO_LABEL}"), "Home must show the No that can be changed later");
   assert.ok(src.includes('"Yes"') || src.includes(">Yes<"), "the ask must have a Yes button");
+});
+
+test("the double negative is gone — Yes plainly means yes (Richard, 2026-11-29)", () => {
+  // "Would you mind …?" was a double negative: Yes meant "No, I
+  // don't mind", No meant "Yes, I mind". The plain positive ask
+  // means what it says: Yes = yes, please check in; No = no.
+  for (const [name, text] of [["kind-checkins.ts", kind], ["App.tsx", src]]) {
+    assert.ok(!text.includes("Would you mind"), `the old double-negative ask must be gone from ${name}`);
+  }
+  assert.ok(!kind.includes("Would you mind"), "the old ask must be gone from kind-checkins.ts");
+  assert.ok(KIND_CHECKIN_ASK.startsWith("Would you like"), "the ask must be a plain positive question");
+  assert.ok(card.includes("setShowFrequency(true)"), "Yes must open How often?");
+  assert.ok(card.includes("chooseFrequency"), "picking a frequency must turn check-ins on");
+  assert.ok(card.includes("enabled: true"), "Yes, then a frequency, must turn check-ins on");
 });
 
 test("the check-in message uses Richard's wording, in your Life Garden", () => {

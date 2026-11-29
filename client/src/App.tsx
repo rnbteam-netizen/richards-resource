@@ -4753,8 +4753,8 @@ function ShareButton() {
 
 /* ---------- kind check-ins (Richard, 2026-11-29) ---------- */
 
-// Kind check-ins (Richard, 2026-11-29): "Would you mind, if RR
-// checked in with you from time to time? Yes, How often? No,
+// Kind check-ins (Richard, 2026-11-29): "Would you like RR to
+// check in with you from time to time? Yes, How often? No,
 // you can change this later." — "Not naggy, like me? LoL" —
 // exactly, Richard: kind, gentle, once in a while, not naggy.
 // Off by default, asked once, on Home after the Share and Happy

@@ -173,8 +173,8 @@ function localDay(d: Date = new Date()): string {
 // so the phone itself holds a recent copy. A visible save-status line
 // says "Saving…" / "All changes saved" instead of staying silent.
 //
-// Save to phone: the backup is built entirely in the browser from the
-// data getState already returns — profiles, logs (newest 100, as the
+// Save to phone: the readable copy is built entirely in the browser from
+// the data getState already returns — profiles, logs (newest 100, as the
 // app shows them), lifetime points totals by tab (summed server-side
 // from every event; no maximum), day marks, and the 30 most recent
 // point events. It contains NO screening answers, because those are
@@ -512,27 +512,6 @@ type BackupData = {
   total: number;
 };
 
-function buildBackup(data: BackupData) {
-  const byTab: Partial<Record<PointTab, number>> = {};
-  for (const row of data.pointsByTab) byTab[row.tab] = row.points;
-  return {
-    app: "Richard's Resource",
-    backupVersion: 1,
-    exportedAt: new Date().toISOString(),
-    exportedDay: localDay(),
-    note: "This file is your own copy of what you saved in Richard's Resource. We don't share your data. This is your personal journey. It contains only what the app saves: your quit plans, your logs, and your points. Your check-in answers (Feeling Unwell, Food, Screens, Longevity) are NOT in here, because the app never saves or sends them.",
-    profiles: data.profiles,
-    logs: data.logs,
-    points: {
-      total: data.total,
-      byTab,
-      dayMarks: data.dayMarks,
-      recentEvents: data.pointEvents,
-      note: "The total and the by-tab totals are your full lifetime totals — there is no maximum. recentEvents holds the 30 most recent point events, which is what the app itself keeps on hand to show you.",
-    },
-  };
-}
-
 function buildReadableCopy(data: BackupData): string {
   const lines: string[] = [];
   lines.push("Richard's Resource — my saved data");
@@ -613,18 +592,7 @@ function YourDataSection({ profiles, logs, pointEvents, dayMarks }: {
   };
   void total;
 
-  const saveJson = () => {
-    const name = `richards-resource-backup-${localDay()}.json`;
-    const text = JSON.stringify(buildBackup(currentData()), null, 2);
-    if (downloadTextFile(name, text, "application/json")) {
-      setFallback(null);
-      setSavedMsg(`Saved — look for ${name} in your Downloads or Files. That file is yours to keep on this phone.`);
-    } else {
-      setSavedMsg(null);
-      setFallback({ name, text });
-    }
-  };
-  const saveTxt = () => {
+  const saveReadable = () => {
     const name = `richards-resource-backup-${localDay()}.txt`;
     const text = buildReadableCopy(currentData());
     if (downloadTextFile(name, text, "text/plain")) {
@@ -666,18 +634,14 @@ function YourDataSection({ profiles, logs, pointEvents, dayMarks }: {
         <li><strong>Plans and logs</strong> save when you tap their Save / Log button — watch the “All changes saved” line at the top. Anything you're still typing is kept as a draft on this phone, so it's still there when you come back to finish it.</li>
         <li><strong>The honest limit:</strong> the app's saved copy lives with this app on this phone and browser. A new phone, a cleared browser, or a different browser can't find it — which is why this button matters.</li>
       </ul>
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        <button type="button" onClick={saveJson} aria-label="Save my data to my phone as a backup file" className="felt-btn min-h-12 rounded-[var(--radius)] bg-[var(--leaf)] px-4 font-bold text-white">
-          Save my data to my phone
-        </button>
-        <button type="button" onClick={saveTxt} aria-label="Save a readable copy of my data to my phone" className="felt-btn min-h-12 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--surface)] px-4 font-semibold text-[var(--text)]">
-          Save a readable copy instead
+      <div className="mt-4">
+        <button type="button" onClick={saveReadable} aria-label="Save a readable copy of my data to my phone" className="felt-btn min-h-12 w-full rounded-[var(--radius)] bg-[var(--leaf)] px-4 font-bold text-white">
+          Save a readable copy to my phone
         </button>
       </div>
       <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
-        The first button saves a backup file (JSON) with your plans, logs, points totals and day marks. The second
-        saves the same thing as plain text you can read. Keep the file somewhere you'll find it — Downloads, Files,
-        or email it to yourself.
+        This saves a plain-text copy you can read, with your plans, logs, points totals and day marks. Keep the file
+        somewhere you'll find it — Downloads, Files, or email it to yourself.
       </p>
       {savedMsg && (
         <p className="felt-soft mt-3 rounded-[var(--radius)] bg-[var(--leaf-soft)] px-4 py-3 font-semibold text-[var(--text)]" aria-live="polite">

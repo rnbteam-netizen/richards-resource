@@ -5633,7 +5633,18 @@ function GardenPathSteps({ quitDay }: { quitDay: string | null }) {
 // This is a progress report, not a map — it must never be
 // called a map. The real map is GardenMapPage, opened from
 // the Site Map button at the top of the app, or "See the Map".
-function GardenPathStrip({ checked, visits }: { checked: string[]; visits: GardenVisits }) {
+// Richard, 2026-11-29, with a screenshot of this very strip:
+// "Please add a link to the progress tree here for the
+// navigationally challenged, like me" — the "See the Map"
+// button below was buried under the spirit-guide section, so
+// he never reached it. The strip now carries its own plain
+// link, "See my progress tree →", right under the tree line,
+// before the patch list — it opens the full tree, the real
+// Map page, at the top. The strip's own words must never say
+// "map" (see site-map.test.mjs), so the link is worded in
+// Richard's own "progress tree" words, and the opener is
+// passed in as onSeeTree, not wired here.
+function GardenPathStrip({ checked, visits, onSeeTree }: { checked: string[]; visits: GardenVisits; onSeeTree?: () => void }) {
   const trophies = loadLifeGardenTrophies();
   const cleared = (item: string) => checked.includes(item) || trophies.includes(item);
   const flowerCount = LIFE_GARDEN_ITEMS.filter(cleared).length;
@@ -5645,6 +5656,12 @@ function GardenPathStrip({ checked, visits }: { checked: string[]; visits: Garde
         Patches of weeds beside the path turn to flowers as you clear them, starting at the cottage front steps and working outward. {flowerCount} of {LIFE_GARDEN_ITEMS.length} patches in flower.
       </p>
       <p className="mt-2 font-bold leading-relaxed text-[var(--text)]">{GARDEN_TREE_LINE}</p>
+      {onSeeTree && (
+        <button type="button" onClick={onSeeTree} aria-label="See my progress tree — the full tree, with your paths, flowers and milestones" style={{ backgroundColor: "#fdeeda", borderColor: "#d99a4e" }} className="felt-card felt-pressable mt-3 w-full rounded-[var(--radius)] border-2 p-4 text-left">
+          <p className="font-display text-xl font-black text-[#2e2117]">See my progress tree →</p>
+          <p className="mt-1 leading-relaxed text-[#6f5a44]">Your full tree — your paths, flowers and milestones, all in one place.</p>
+        </button>
+      )}
       <ul className="mt-3 space-y-2">
         <li className="felt-card flex min-h-14 items-center gap-3 rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-3">
           <span className="text-2xl" aria-hidden="true">{cottageBlooms ? "🌸" : "🌿"}</span>
@@ -5937,7 +5954,7 @@ function LifeGardenPage({ onGoHome, onGoTab, profiles, initialView = "list", map
       <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
         What you tick here stays on this phone, in this browser only — nothing is sent anywhere, and nothing is scored yet.
       </p>
-      <GardenPathStrip checked={checked} visits={visits} />
+      <GardenPathStrip checked={checked} visits={visits} onSeeTree={() => { setMapGazeboRequest(0); setView("map"); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />
       <div id="spirit-guide">
         <GardenCompanions
           name={gardenName}

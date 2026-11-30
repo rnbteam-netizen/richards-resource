@@ -248,6 +248,8 @@ test("Open Graph tags: the cottage card Messenger builds from the link", () => {
     "og:image must be an absolute https URL, not a relative path");
   assert.ok(ogImage.includes("welcome-cottage.jpg"),
     "og:image must be the welcome cottage");
+  assert.equal(ogImage, "https://richardsresource.com/welcome-cottage.jpg",
+    "og:image must be the on-domain cottage, not the raw GitHub URL");
   assert.ok(html.includes('<meta property="og:url" content="https://richardsresource.com"'),
     "og:url must be exactly https://richardsresource.com");
   assert.ok(html.includes('<meta property="og:type" content="website"'),

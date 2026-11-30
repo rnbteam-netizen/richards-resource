@@ -219,6 +219,14 @@ test("Share via messenger: link only, no picture file — Messenger keeps the li
   assert.equal((button.match(/award\("home", "share"\)/g) ?? []).length, 1,
     "both share buttons must award through one shared handler — exactly one award call");
   // The card must spell out why there are two buttons.
+  // Richard, 2026-11-30: the old bold header — "Share it with
+  // someone who could use it" — read like the sender thought the
+  // recipient had some personal problem, a bad look. The new
+  // header frames sharing as a gift, paying it forward.
+  assert.ok(button.includes("Share this RR Free, no fuss self-help app with anyone. It&apos;s a gift from you. Paying it forward. ❤️"),
+    "the Share card header must be Richard's gift wording, verbatim");
+  assert.ok(!src.includes("Share it with someone who could use it"),
+    "the old Share header must be gone — it implied the recipient had a problem");
   assert.ok(button.includes("Share via messenger sends just the link, so the link stays."),
     "the Share card must spell out why the messenger button sends just the link");
   assert.ok(button.includes("Share via text message displays the warm cottage and link."),

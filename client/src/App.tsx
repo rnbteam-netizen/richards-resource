@@ -359,6 +359,7 @@ function TermsPage({ onBack, onAgree }: { onBack?: () => void; onAgree?: () => v
       ) : null}
       <h1 className="font-display mt-5 text-2xl font-bold leading-snug text-[var(--text)]">Terms of Use — Richard&apos;s Resource</h1>
       <p className="mt-3 text-lg font-bold leading-relaxed text-[var(--text)]">We are here to help.</p>
+      <p className="mt-3 text-lg font-bold leading-relaxed text-[var(--text)]">This is not medical advice.</p>
       <p className="mt-3 leading-relaxed text-[var(--text)]">
         Please don&apos;t sue us for any reason, we are just here to help you. Thank you and we hope this app makes your World 🌍 A Happier Place ✌️❤️.
       </p>

@@ -2918,7 +2918,7 @@ function WellbeingPage({ onGoGazebo }: { onGoGazebo?: () => void }) {
         <div className="felt-card mt-6 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
           <p className="font-semibold text-[var(--text)]">What to do with these numbers</p>
           <ul className="mt-2 space-y-2">
-            <li className="leading-relaxed text-[var(--text)]">Write the score(s) and today's date on paper — or say them to Muse — and bring them to your doctor. “My PHQ-9 was 14” starts a much better conversation than “I've been feeling off.”</li>
+            <li className="leading-relaxed text-[var(--text)]">Write the score(s) and today's date on paper and bring them to your doctor. “My PHQ-9 was 14” starts a much better conversation than “I've been feeling off.”</li>
             <li className="leading-relaxed text-[var(--text)]">A score in the moderate range or higher is a good reason to book an appointment even if you feel you “should” be able to handle it.</li>
             <li className="leading-relaxed text-[var(--text)]">Low mood and anxiety often travel with drinking, smoking, gambling, and drug use — each makes the other harder. The other tabs in this app, and the help below, are for exactly that tangle.</li>
           </ul>

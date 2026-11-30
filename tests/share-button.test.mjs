@@ -116,7 +116,7 @@ test("Share button: native share sheet first, mailto fallback, cancelling does n
 
 test("Share button: Home only, after the true message, before the Happy Button, before the rest of Home", () => {
   assert.ok(src.includes("function ShareButton()"), "a ShareButton component must exist");
-  assert.ok(src.includes("Share via messenger"), "there must be a “Share via messenger” button");
+  assert.ok(src.includes("Share via Messenger/Email"), "there must be a “Share via Messenger/Email” button");
   assert.ok(src.includes("Share via text message"), "there must be a “Share via text message” button");
   assert.ok(!src.includes("Share Richard&apos;s Resource</button>") && !src.includes(">Share Richard&apos;s Resource<"),
     "the old single “Share Richard's Resource” button must be gone — it is two buttons now");
@@ -181,7 +181,7 @@ test("Share points: +100 per share, no limit — sender plainly sees it, before 
   assert.ok(api.includes('"share"'), "client PointAction must include share");
 });
 
-test("Share via messenger: link only, no picture file — Messenger keeps the link", () => {
+test("Share via Messenger/Email: link only, no picture file — Messenger keeps the link", () => {
   // Richard, 2026-11-30: sharing to Messenger showed only the
   // cottage pic, no caption, no link — Messenger takes just the
   // picture file and drops the text and the link. The messenger
@@ -206,9 +206,9 @@ test("Share via messenger: link only, no picture file — Messenger keeps the li
   // The messenger button in App.tsx must call the link-only share.
   const button = src.slice(src.indexOf("function ShareButton()"), src.indexOf("/* ---------- self Check in"));
   assert.ok(button.includes("shareLinkOnly()"),
-    "the “Share via messenger” button must call shareLinkOnly");
-  assert.ok(button.includes("Share via messenger"),
-    "the messenger button must be labelled exactly “Share via messenger”");
+    "the “Share via Messenger/Email” button must call shareLinkOnly");
+  assert.ok(button.includes("Share via Messenger/Email"),
+    "the messenger button must be labelled exactly “Share via Messenger/Email”");
   // The text-message button must still call the picture share.
   assert.ok(button.includes("shareApp()"),
     "the “Share via text message” button must call shareApp, the picture share");
@@ -227,7 +227,7 @@ test("Share via messenger: link only, no picture file — Messenger keeps the li
     "the Share card header must be Richard's gift wording, verbatim");
   assert.ok(!src.includes("Share it with someone who could use it"),
     "the old Share header must be gone — it implied the recipient had a problem");
-  assert.ok(button.includes("Share via messenger sends just the link, so the link stays."),
+  assert.ok(button.includes("Share via Messenger/Email sends just the link, so the link stays."),
     "the Share card must spell out why the messenger button sends just the link");
   assert.ok(button.includes("Share via text message displays the warm cottage and link."),
     "the Share card must spell out why the text-message button displays the warm cottage and link");

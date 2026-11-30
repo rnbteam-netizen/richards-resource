@@ -28,7 +28,7 @@
 // behave differently (Richard, 2026-11-30). Tap "Share via text
 // message" and the phone's native share sheet opens
 // (navigator.share), sharing the cottage image + the link + the short
-// text. Tap "Share via messenger" and the share sheet opens with
+// text. Tap "Share via Messenger/Email" and the share sheet opens with
 // text + link only, NO picture file: Messenger takes just the
 // picture file and drops the text and the link, so the link-only
 // share is what lets Messenger keep the link and build the
@@ -107,7 +107,7 @@ export async function shareApp(): Promise<"shared" | "cancelled" | "emailed"> {
   return "emailed";
 }
 
-// Link-only share (Richard, 2026-11-30): "Share via messenger".
+// Link-only share (Richard, 2026-11-30): "Share via Messenger/Email".
 // Same title, text and link as shareApp, but NO picture file —
 // Messenger drops the link when a file is sent with it, and keeps
 // the link when only text + link are sent, building the cottage

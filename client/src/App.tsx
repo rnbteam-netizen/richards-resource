@@ -4675,7 +4675,7 @@ function HappyButton() {
 // soft surface, no shouting.
 //
 // Two ways to share, spelled out in the card (Richard, 2026-11-30):
-// "Share via messenger" sends just the link — Messenger drops the
+// "Share via Messenger/Email" sends just the link — Messenger drops the
 // link when a picture file is sent with it, so the link-only share
 // is what keeps the link, and Messenger builds the cottage card
 // from the page's Open Graph tags. "Share via text message" sends
@@ -4714,7 +4714,7 @@ function ShareButton() {
     <div className="felt-card mb-5 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--surface)] p-5" role="region" aria-label="Share Richard's Resource">
       <p className="text-center font-display text-xl font-bold text-[var(--text)]">Share this RR Free, no fuss self-help app with anyone. It&apos;s a gift from you. Paying it forward. ❤️</p>
       <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
-        Two ways to share. Share via messenger sends just the link, so the link stays. Share via text message displays the warm cottage and link.
+        Two ways to share. Share via Messenger/Email sends just the link, so the link stays. Share via text message displays the warm cottage and link.
       </p>
       <p className="mt-2 text-center text-base font-bold leading-relaxed text-[var(--text)]">
         Share it and earn 100 points for helping others — every time, no limit.
@@ -4726,10 +4726,10 @@ function ShareButton() {
         <button
           type="button"
           onClick={() => share(true)}
-          aria-label="Share via messenger"
+          aria-label="Share via Messenger/Email"
           className="felt-btn min-h-12 cursor-pointer rounded-[var(--radius)] bg-[var(--leaf)] px-6 text-lg font-bold text-white"
         >
-          Share via messenger
+          Share via Messenger/Email
         </button>
         <button
           type="button"

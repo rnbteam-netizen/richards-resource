@@ -115,17 +115,13 @@ test("What's new: banner on Home, once per version, local flag only — no push 
     assert.ok(src.includes(item), `banner must mention: ${item}`);
   }
   assert.ok(src.includes("No emails — this banner is the only announcement"), "banner must say there are no emails, and that it is the only announcement");
-  assert.ok(src.includes("Kind check-ins are separate, and only if you say yes to them"), "banner must say kind check-ins are separate and opt-in only");
+  assert.ok(!src.includes("Kind check-ins"), "the banner must not mention kind check-ins any more — the option was removed 2026-11-30");
   // No push server, no service-worker push, no VAPID, and no
   // email/phone collection anywhere in the client or server.
-  // (Richard, 2026-11-29, superseding the 2026-11-12 "no
-  // notifications" banner line: kind check-ins ARE opt-in
-  // browser Notifications — the Notification API, permission
-  // asked only after Yes — so "Notification" and
-  // "requestPermission" are allowed ONLY in kind-checkins.ts
-  // and in App.tsx's KindCheckins card that uses it. Push
-  // subscriptions, VAPID, and service workers are still banned
-  // everywhere: there is no push server, and nothing about the
+  // (Richard, 2026-11-30: the opt-in browser notes were
+  // removed with the rest of the option, so "Notification"
+  // and "requestPermission" are now banned everywhere in the
+  // app — there is no push server, and nothing about the
   // visitor is stored on one.)
   const allFiles = [];
   const walk = (dir) => {
@@ -146,18 +142,10 @@ test("What's new: banner on Home, once per version, local flag only — no push 
   }
   for (const file of allFiles) {
     const rel = path.relative(root, file);
-    if (rel === path.join("client", "src", "kind-checkins.ts") || rel === path.join("client", "src", "App.tsx")) continue;
     const text = readFileSync(file, "utf8");
     for (const word of ["Notification", "requestPermission"]) {
-      assert.ok(!text.includes(word), `${rel} must not contain browser-notification code (${word}) — only kind-checkins.ts and App.tsx's KindCheckins card may`);
+      assert.ok(!text.includes(word), `${rel} must not contain browser-notification code (${word}) — the option was removed 2026-11-30`);
     }
-  }
-  // In App.tsx, Notification may appear only in the KindCheckins
-  // card and its import — nowhere else in the app.
-  for (const line of src.split("\n")) {
-    if (!line.includes("Notification") && !line.includes("requestPermission")) continue;
-    assert.ok(line.includes("KindCheckin") || line.includes("kind-checkins"),
-      `App.tsx must only use Notification in the KindCheckins card: ${line.trim()}`);
   }
   // The banner flag is never sent to the server: no api call mentions it.
   assert.ok(!src.includes("whats-new-seen") || src.match(/whats-new-seen/g).length <= 3,

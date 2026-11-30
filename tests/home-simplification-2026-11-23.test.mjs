@@ -88,7 +88,7 @@ test("Happy Button: after the Share button, internals untouched", () => {
   const trueAt = home.indexOf("your personal cottage");
   assert.ok(trueAt > 0 && shareAt > trueAt && buttonAt > shareAt,
     "Home order must be true message → Share → Happy Button");
-  assert.ok(home.indexOf("<KindCheckins") > buttonAt, "Kind check-ins must sit after the Happy Button");
+  assert.ok(home.indexOf("<CheckInCard") > buttonAt, "the Check in card must sit after the Happy Button");
   assert.ok(src.includes('happyMoment: "Noticed a happy moment — Happy Button"'), "the happyMoment award must be unchanged");
   assert.ok(src.includes("Feeling Happy"), "the button wording must be unchanged");
 });

@@ -65,8 +65,7 @@ export const deviceIdSchema = z.string().uuid();
 // myMuse label for the same reason).
 // Check in (Richard, 2026-11-29): +50, up to 4 times a day
 // (200 max a day from checking in), for tapping "Check in"
-// at the top of the app or finding "Kind check-ins" in
-// search — "Checking in is a huge part of recovery" and
+// at the top of the app — "Checking in is a huge part of recovery" and
 // "Maybe a 4 limit": addicts need to know they can check in
 // more than once a day. A 5th check-in that day still works
 // and still counts — it just pays 0 more points that day.
@@ -76,8 +75,7 @@ export const deviceIdSchema = z.string().uuid();
 // a day, action dailyCheckin, for ticking what is true
 // today): a different tap, a different award, so there is
 // no double-pay for the same tap — a visitor may earn both
-// in one day, once each way. Turning kind notifications on
-// or off pays nothing: only this check-in tap pays.
+// in one day, once each way. Only this check-in tap pays.
 // Share (Richard, 2026-11-28): +100, NO LIMIT, for sharing the app
 // and helping someone else find it — every successful share pays
 // 100, again and again. Richard's words: "The sender should

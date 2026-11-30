@@ -10,7 +10,6 @@ import myLifeGardenCozyRoom from "./assets/my-life-garden-cozy-room.webp";
 import { shareApp } from "./share";
 import { MY_MUSIC_COUNT, myMusicLabel, isMyMusicAudioFile, loadMyMusicSongs, loadMyMusicBlob, saveMyMusicSong, deleteMyMusicSong, type MyMusicSong } from "./my-music";
 import { searchApp, loadLastPlace, saveLastPlace, LAST_PLACE_LABELS } from "./search";
-import { KIND_CHECKIN_ASK, KIND_CHECKIN_NO_LABEL, KIND_CHECKIN_MESSAGE, KIND_CHECKIN_FREQUENCIES, KIND_CHECKIN_DEFAULT_FREQUENCY, kindCheckinFrequencyLabel, loadKindCheckinSettings, saveKindCheckinSettings, isKindCheckinDue, kindCheckinNotificationPermission, requestKindCheckinPermission, showKindCheckinNotification, type KindCheckinFrequency, type KindCheckinSettings, type KindCheckinPermission } from "./kind-checkins";
 
 type Category = "alcohol" | "smoking" | "gambling" | "drugs" | "codependency";
 type Profile = ApiResponse<typeof api, "getState">["profiles"][number];
@@ -262,7 +261,7 @@ function WhatsNewBanner() {
             ))}
           </ul>
           <p className="mt-3 text-sm text-[var(--dim)]">
-            No emails — this banner is the only announcement, and it shows once per version. Kind check-ins are separate, and only if you say yes to them.
+            No emails — this banner is the only announcement, and it shows once per version.
           </p>
           <button type="button" onClick={dismiss} aria-label="Dismiss what's new" className="felt-btn mt-3 min-h-14 w-full rounded-[var(--radius)] bg-[var(--accent)] px-4 text-base font-bold text-white">
             Got it — hide this
@@ -4737,99 +4736,46 @@ function ShareButton() {
   );
 }
 
-/* ---------- kind check-ins (Richard, 2026-11-29) ---------- */
+/* ---------- self Check in (Richard, 2026-11-29, opt-in prompts removed 2026-11-30) ---------- */
 
-// Kind check-ins (Richard, 2026-11-29): "Would you like RR to
-// check in with you from time to time? Yes, How often? No,
-// you can change this later." — "Not naggy, like me? LoL" —
-// exactly, Richard: kind, gentle, once in a while, not naggy.
-// Off by default, asked once, on Home after the Share and Happy
-// Button area — never a pop-up on first visit, never blocking
-// help, never gating Terms, never before the visitor has seen
-// the cottage. One ask, one frequency, one on/off to change
-// later, one kind message. See kind-checkins.ts for the honest
-// limit: no push server, no subscription, nothing stored on a
-// server, so the check-in appears here, in the app, when the
-// visitor comes back — plus a browser note while the
-// app is open, permission asked only after they tap Yes.
-function KindCheckins({ onOpenGarden, pointEvents, focusRequest, returnLabel, onBack }: { onOpenGarden: () => void; pointEvents?: PointEvent[]; focusRequest?: number; returnLabel?: string; onBack?: () => void }) {
-  const [settings, setSettings] = useState<KindCheckinSettings>(loadKindCheckinSettings);
-  const [changing, setChanging] = useState(false);
-  const [showFrequency, setShowFrequency] = useState(false);
-  const [showCheckin, setShowCheckin] = useState(false);
-  const [permission, setPermission] = useState<KindCheckinPermission>(() => kindCheckinNotificationPermission());
+// Self Check in (Richard, 2026-11-30): the top "Check in"
+// button pays +50, up to 4 times a day — and this card on
+// Home, right after the Happy Button, shows plainly what a
+// check-in earned today. That is all it does now. The opt-in
+// prompts that used to sit here — the ask, the frequency
+// choice, the due card, and the browser note — are removed
+// at Richard's word (2026-11-30): they went against the
+// grain of the app, which is private and personal, and they
+// could not reach someone who had stopped using it without
+// personal data the app does not collect. Checking in is
+// the visitor's own tap, when they want it, as often as
+// they need it — never a nudge from us.
+function CheckInCard({ pointEvents, focusRequest, returnLabel, onBack }: { pointEvents?: PointEvent[]; focusRequest?: number; returnLabel?: string; onBack?: () => void }) {
   // Checking in is worth +50 points, up to 4 times a day
   // (Richard, 2026-11-29: "Maybe a 4 limit" — addicts need
   // to know they can check in more than once a day, and 4
   // pays 200 a day at most; a 5th check-in that day still
   // works and still counts, it just pays 0 more points that
   // day). The award itself is paid by the top "Check in"
-  // button and the search result, in App — this card only
-  // shows plainly what a check-in earned today.
+  // button, in App — this card only shows plainly what a
+  // check-in earned today.
   const today = localDay();
   const checkinsToday = (pointEvents ?? []).filter((e) => e.action === "checkin" && e.day === today).length;
   const checkedInToday = checkinsToday > 0;
-  // Opened from the top "Check in" button or from search: scroll
-  // this card into view, once per request — the card sits below
-  // the cottage on Home, and a visitor coming from another tab
+  // Opened from the top "Check in" button: scroll this card
+  // into view, once per request — the card sits below the
+  // cottage on Home, and a visitor coming from another tab
   // should land on it, not hunt for it.
   const lastFocusRequestRef = useRef(0);
   useEffect(() => {
     if (!focusRequest || focusRequest === lastFocusRequestRef.current) return;
     lastFocusRequestRef.current = focusRequest;
     try {
-      document.getElementById("kind-check-ins")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById("check-in")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch { /* scrolling is a nicety, never a blocker */ }
   }, [focusRequest]);
-  const save = (next: KindCheckinSettings) => {
-    saveKindCheckinSettings(next);
-    setSettings(next);
-  };
-  // On return to Home, is a kind check-in due? The garden has
-  // been quiet for the whole chosen interval, and RR has not
-  // already checked in within it. The browser note is tried
-  // here too — it can only appear while the app is open, so
-  // the in-app card is the check-in that always works.
-  const gardenOpenRef = useRef(onOpenGarden);
-  gardenOpenRef.current = onOpenGarden;
-  useEffect(() => {
-    if (!isKindCheckinDue(settings, loadLifeGardenVisits().lastVisit)) return;
-    setShowCheckin(true);
-    const shown = showKindCheckinNotification(() => gardenOpenRef.current());
-    const next: KindCheckinSettings = { ...settings, lastShownAt: new Date().toISOString() };
-    saveKindCheckinSettings(next);
-    setSettings(next);
-    void shown;
-    // Only on mount — returning to Home remounts this card
-    // after the garden, so a due check-in is seen then too.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const markShown = () => {
-    const next: KindCheckinSettings = { ...settings, lastShownAt: new Date().toISOString() };
-    save(next);
-  };
-  const chooseNo = () => {
-    save({ ...settings, asked: true, enabled: false, enabledAt: null });
-    setChanging(false);
-    setShowFrequency(false);
-  };
-  const chooseFrequency = (frequency: KindCheckinFrequency) => {
-    save({ asked: true, enabled: true, frequency, enabledAt: new Date().toISOString(), lastShownAt: settings.lastShownAt });
-    setChanging(false);
-    setShowFrequency(false);
-    // Permission is asked only after Yes — never before, never
-    // unprompted. A No in the browser still leaves the in-app
-    // card working, so the choice stands either way.
-    void requestKindCheckinPermission().then((p) => setPermission(p));
-  };
-  const openGardenFromCheckin = () => {
-    markShown();
-    setShowCheckin(false);
-    onOpenGarden();
-  };
-  const askVisible = !settings.asked || changing;
   return (
-    <div id="kind-check-ins" className="felt-card mb-5 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--surface)] p-5" role="region" aria-label="Kind check-ins">
+    <div id="check-in" className="felt-card mb-5 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--surface)] p-5" role="region" aria-label="Check in">
       {returnLabel && onBack && (
         <button type="button" onClick={onBack} className="mb-3 min-h-11 rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">← Back to {returnLabel}</button>
       )}
@@ -4842,52 +4788,6 @@ function KindCheckins({ onOpenGarden, pointEvents, focusRequest, returnLabel, on
             ? "✓ Checked in 4 of 4 today — no more check-in points today, but checking in still counts."
             : `✓ Checked in today — +50 points for checking in. Check in ${checkinsToday} of 4 today.`}
         </p>
-      )}
-      {showCheckin && (
-        <div className="mb-4 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--leaf-soft)] p-4" role="note" aria-label="A kind check-in from RR">
-          <p className="text-center font-bold leading-relaxed text-[var(--text)]">{KIND_CHECKIN_MESSAGE}</p>
-          <div className="mt-3 flex flex-col gap-2">
-            <button type="button" onClick={openGardenFromCheckin} className="min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--leaf)] px-4 font-bold text-white">Open My Life Garden Pathway →</button>
-            <button type="button" onClick={() => { markShown(); setShowCheckin(false); }} className="min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">Not now</button>
-          </div>
-        </div>
-      )}
-      {askVisible ? (
-        <>
-          <p className="text-center font-display text-xl font-bold text-[var(--text)]">Kind check-ins</p>
-          <p className="mt-2 text-center text-base font-bold leading-relaxed text-[var(--text)]">{KIND_CHECKIN_ASK}</p>
-          {showFrequency ? (
-            <>
-              <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">How often?</p>
-              <div className="mt-3 flex flex-col gap-2">
-                {KIND_CHECKIN_FREQUENCIES.map((f) => (
-                  <button key={f.id} type="button" onClick={() => chooseFrequency(f.id)} className="min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--leaf-soft)] px-4 font-bold text-[var(--text)]">
-                    {f.label}{f.id === KIND_CHECKIN_DEFAULT_FREQUENCY ? " — the gentlest" : ""}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">Weekly is the gentlest — RR checks in once a week, at most.</p>
-            </>
-          ) : (
-            <div className="mt-3 flex flex-col gap-2">
-              <button type="button" onClick={() => setShowFrequency(true)} className="min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--leaf)] px-4 font-bold text-white">Yes</button>
-              <button type="button" onClick={chooseNo} className="min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">{KIND_CHECKIN_NO_LABEL}</button>
-            </div>
-          )}
-        </>
-      ) : (
-        <>
-          <p className="text-center font-bold leading-relaxed text-[var(--text)]">
-            Kind check-ins: {settings.enabled ? `on, ${kindCheckinFrequencyLabel(settings.frequency)}` : "off"}
-          </p>
-          <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
-            Kind check-ins appear here, in the app, when you come back — RR does not send notes when the app is closed, because nothing about you is stored on a server.
-            {permission === "denied" ? " Your browser did not allow pop-up notes, so RR will check in here, in the app, when you come back." : ""}
-          </p>
-          <div className="mt-3 flex justify-center">
-            <button type="button" onClick={() => setChanging(true)} className="min-h-11 rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-6 font-bold text-[var(--text)]">Change</button>
-          </div>
-        </>
       )}
     </div>
   );
@@ -4911,21 +4811,10 @@ function KindCheckins({ onOpenGarden, pointEvents, focusRequest, returnLabel, on
 // there is no account — and defaults to it on return, with a
 // "Welcome back" banner. The My RR card that used to show this
 // on Home was deleted 2026-11-23; the returning itself stays.
-function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSpiritGuide, onOpenKindCheckins }: { onGo: (t: TabId) => void; onOpenSiteMap?: () => void; onOpenCozyRoom?: () => void; onOpenGazebo?: () => void; onOpenSpiritGuide?: () => void; onOpenKindCheckins?: () => void }) {
+function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSpiritGuide }: { onGo: (t: TabId) => void; onOpenSiteMap?: () => void; onOpenCozyRoom?: () => void; onOpenGazebo?: () => void; onOpenSpiritGuide?: () => void }) {
   const [query, setQuery] = useState("");
   const results = searchApp(query);
-  const open = (r: { tab: TabId; openSiteMap?: boolean; openCozyRoom?: boolean; openGazebo?: boolean; openSpiritGuide?: boolean; openKindCheckins?: boolean }) => {
-    // Kind check-ins are not a tab: their result opens Home,
-    // scrolled to the kind check-ins card — the same card as
-    // the top "Check in" button. Checking in is a huge part
-    // of recovery (Richard, 2026-11-29), so it must be found
-    // in search, not hidden down Home.
-    if (r.openKindCheckins && onOpenKindCheckins) {
-      onOpenKindCheckins();
-      setQuery("");
-      if (typeof window !== "undefined") window.scrollTo(0, 0);
-      return;
-    }
+  const open = (r: { tab: TabId; openSiteMap?: boolean; openCozyRoom?: boolean; openGazebo?: boolean; openSpiritGuide?: boolean }) => {
     // The spirit guide is not a tab: its result opens the
     // garden list, scrolled to the name & spirit guide section.
     if (r.openSpiritGuide && onOpenSpiritGuide) {
@@ -4989,7 +4878,7 @@ function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSp
               <button type="button" onClick={() => open(r)} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--amber-soft)] p-3 text-left">
                 <span className="block font-bold text-[var(--text)]">{r.title}</span>
                 <span className="mt-0.5 block text-sm leading-relaxed text-[var(--dim)]">{r.snippet}</span>
-                <span className="mt-1 block text-xs font-bold uppercase tracking-widest text-[var(--accent)]">{r.openKindCheckins ? "Check in →" : r.openGazebo ? "Gazebo →" : r.openCozyRoom ? "Cozy Room →" : r.openSpiritGuide ? "Garden →" : r.openSiteMap ? "Trail map →" : `${LAST_PLACE_LABELS[r.tab]} tab →`}</span>
+                <span className="mt-1 block text-xs font-bold uppercase tracking-widest text-[var(--accent)]">{r.openGazebo ? "Gazebo →" : r.openCozyRoom ? "Cozy Room →" : r.openSpiritGuide ? "Garden →" : r.openSiteMap ? "Trail map →" : `${LAST_PLACE_LABELS[r.tab]} tab →`}</span>
               </button>
             </li>
           ))}
@@ -8047,19 +7936,19 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
   );
 }
 
-function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, kindCheckinRequest, kindCheckinReturnLabel, onKindCheckinBack }: {
+function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack }: {
   profiles: Profile[];
   logs: LogEntry[];
   pointEvents: PointEvent[];
   dayMarks: DayMark[];
   onGo: (t: TabId) => void;
   onSurf: () => void;
-  // Opened from the top "Check in" button or from search:
-  // which request to scroll the kind check-ins card into
+  // Opened from the top "Check in" button:
+  // which request to scroll the Check in card into
   // view for, and which tab "Back" on the card returns to.
-  kindCheckinRequest?: number;
-  kindCheckinReturnLabel?: string;
-  onKindCheckinBack?: () => void;
+  checkinRequest?: number;
+  checkinReturnLabel?: string;
+  onCheckinBack?: () => void;
 }) {
   const { byTab, total } = usePoints();
   // How points work (Richard, 2026-11-23): closed by default —
@@ -8179,11 +8068,10 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, kindChe
           sounds, points and wording all unchanged; only the
           place moved (Richard, 2026-11-23). */}
       <HappyButton />
-      {/* Kind check-ins (Richard, 2026-11-29): Home only, right
+      {/* Self Check in (Richard, 2026-11-29): Home only, right
           after the Happy Button — after the Share / Happy Button
-          area, never before the cottage, never blocking help.
-          Tapping the check-in opens the garden. */}
-      <KindCheckins onOpenGarden={() => { setGardenInitialView("list"); setGardenOpen(true); if (typeof window !== "undefined") window.scrollTo(0, 0); }} pointEvents={pointEvents} focusRequest={kindCheckinRequest} returnLabel={kindCheckinReturnLabel} onBack={onKindCheckinBack} />
+          area, never before the cottage, never blocking help. */}
+      <CheckInCard pointEvents={pointEvents} focusRequest={checkinRequest} returnLabel={checkinReturnLabel} onBack={onCheckinBack} />
       <WhatsNewBanner />
       <AddToHomeScreenHint />
       {/* Tagline (Richard, 2026-11-12): "Making the world 🌎 a happier
@@ -8368,7 +8256,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, kindChe
               <li><strong>+50</strong> — for picking a quit date. That's a real decision, and it's worth real points.</li>
               <li><strong>+100</strong> — for every day after your quit date that you stay on track. Mark it on your tab each day.</li>
               <li><strong>+100</strong> — once a day, for completing the “Today I…” check-in above. Tick what is true, tap Done — 100 total, not 100 per item.</li>
-              <li><strong>+50</strong> — for checking in, up to 4 times a day. Tap “Check in” at the top, or find “Kind check-ins” in search — checking in is a huge part of recovery, so it is worth 50, and you can check in more than once a day. After 4 in one day, checking in still works and still counts, it just pays no more points that day.</li>
+              <li><strong>+50</strong> — for checking in, up to 4 times a day. Tap “Check in” at the top — checking in is a huge part of recovery, so it is worth 50, and you can check in more than once a day. After 4 in one day, checking in still works and still counts, it just pays no more points that day.</li>
               <li><strong>+10</strong> — on the Screens tab, for tapping “I turned my screen off.” It's on your word — self-assessment, and self-assessment is better than nothing.</li>
               <li><strong>+10</strong> — on the Peace of Mind tab, for tapping “I took a quiet moment.” Meditation or prayer, on your word — once per visit, counted once a day. The app can't check, and it won't try.</li>
               <li><strong>+10</strong> — on Home, for tapping the Happy Button when you notice you&apos;re happy — up to 8 a day (80 max). After that the button still works and the thermometer still fills, it just pays no more points that day.</li>
@@ -8565,7 +8453,7 @@ export function App() {
     setSpiritGuideOpen(false);
     setCozyRoomOpen(false);
     setGazeboNavActive(false);
-    setKindCheckinNavActive(false);
+    setCheckinNavActive(false);
     setSiteMapRequest((n) => n + 1);
     setShowTerms(false);
     setSurfCategory(null);
@@ -8604,7 +8492,7 @@ export function App() {
   const closeSiteMap = () => {
     setSiteMapOpen(false);
     setGazeboNavActive(false);
-    setKindCheckinNavActive(false);
+    setCheckinNavActive(false);
     setTab(siteMapReturnTab);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
@@ -8616,23 +8504,22 @@ export function App() {
   // from checking in — the server counts today's check-ins
   // and a 5th that day pays 0, like the Happy Button's 8-a-
   // day cap; checking in itself still works and still
-  // counts). Then Home, scrolled to the kind check-ins card
-  // — the same card as on Home, the same ask, the same
-  // wording, not a second copy. The tab the visitor came
-  // from is remembered, so "Back" on the card goes back
-  // there. This is NOT the Home "Today I…" check-in (+100,
-  // once a day, for ticking what is true today) — that is a
-  // different tap, a different award, so there is no double-
-  // pay for the same tap: checking in here pays +50, the
-  // "Today I…" form pays +100, and a visitor may earn both
-  // in one day, once each way.
-  const [kindCheckinRequest, setKindCheckinRequest] = useState(0);
-  const [kindCheckinReturnTab, setKindCheckinReturnTab] = useState<TabId>("home");
-  const [kindCheckinNavActive, setKindCheckinNavActive] = useState(false);
-  const openKindCheckins = () => {
-    setKindCheckinReturnTab(tab);
-    setKindCheckinRequest((n) => n + 1);
-    setKindCheckinNavActive(true);
+  // counts). Then Home, scrolled to the Check in card on
+  // Home. The tab the visitor came from is remembered, so
+  // "Back" on the card goes back there. This is NOT the Home
+  // "Today I…" check-in (+100, once a day, for ticking what
+  // is true today) — that is a different tap, a different
+  // award, so there is no double-pay for the same tap:
+  // checking in here pays +50, the "Today I…" form pays
+  // +100, and a visitor may earn both in one day, once
+  // each way.
+  const [checkinRequest, setCheckinRequest] = useState(0);
+  const [checkinReturnTab, setCheckinReturnTab] = useState<TabId>("home");
+  const [checkinNavActive, setCheckinNavActive] = useState(false);
+  const openCheckin = () => {
+    setCheckinReturnTab(tab);
+    setCheckinRequest((n) => n + 1);
+    setCheckinNavActive(true);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setSpiritGuideOpen(false);
@@ -8650,9 +8537,9 @@ export function App() {
     awardRef.current({ tab: "home", action: "checkin", day: localDay() });
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
-  const closeKindCheckins = () => {
-    setKindCheckinNavActive(false);
-    setTab(kindCheckinReturnTab);
+  const closeCheckin = () => {
+    setCheckinNavActive(false);
+    setTab(checkinReturnTab);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
   // Cozy Room nav point (Richard, 2026-11-27): "add a Cozy Room
@@ -8697,7 +8584,7 @@ export function App() {
     setSpiritGuideOpen(true);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
-    setKindCheckinNavActive(false);
+    setCheckinNavActive(false);
     setCozyRoomOpen(false);
     setShowTerms(false);
     setSurfCategory(null);
@@ -8716,7 +8603,7 @@ export function App() {
   const goToTab = (t: TabId) => {
     setSiteMapOpen(false);
     setGazeboNavActive(false);
-    setKindCheckinNavActive(false);
+    setCheckinNavActive(false);
     setSpiritGuideOpen(false);
     setCozyRoomOpen(false);
     setTab(t);
@@ -8990,18 +8877,17 @@ export function App() {
               NavTabButton size and shape as the other top
               buttons, same as the Gazebo button. It is not a
               tab: one tap pays +50 for checking in, up to 4
-              times a day, and opens Home, scrolled to the kind
-              check-ins card — the same card as on Home, the
-              same ask, the same wording — and "Back" on the
-              card returns to the tab you came from. */}
+              times a day, and opens Home, scrolled to the
+              Check in card on Home — and "Back" on the card
+              returns to the tab you came from. */}
           <NavTabButton
-            active={kindCheckinNavActive && tab === "home" && !siteMapOpen && !cozyRoomOpen}
-            onClick={openKindCheckins}
+            active={checkinNavActive && tab === "home" && !siteMapOpen && !cozyRoomOpen}
+            onClick={openCheckin}
             bg="#e2f2da"
             border="#a8d19a"
             activeBg="#b7e1a8"
             activeBorder="#6aa84f"
-            ariaLabel="Check in — +50 points, up to 4 times a day, open kind check-ins"
+            ariaLabel="Check in — +50 points, up to 4 times a day, open the Check in card"
           >
             <span aria-hidden="true">✓</span>
             Check in
@@ -9011,7 +8897,7 @@ export function App() {
         {/* Search (Richard, 2026-11-21): on every tab, right under
             the tab buttons, so it is there wherever you are. */}
         <div className="mt-4">
-          <SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} onOpenKindCheckins={openKindCheckins} />
+          <SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} />
         </div>
 
         {/* Welcome back (Richard, 2026-11-21): shown only when the
@@ -9120,7 +9006,7 @@ export function App() {
             {state.isPending && <p className="text-[var(--dim)]">Loading your plans and logs…</p>}
             {state.isError && <p className="text-[var(--crisis)]">Couldn't load your saved data. <button type="button" className="underline" onClick={() => state.refetch()}>Try again</button></p>}
             {state.isSuccess && tab === "home" && (
-              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} kindCheckinRequest={kindCheckinRequest} kindCheckinReturnLabel={kindCheckinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[kindCheckinReturnTab]} onKindCheckinBack={kindCheckinReturnTab === "home" ? undefined : closeKindCheckins} />
+              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} />
             )}
             {state.isSuccess && tab === "resources" && <ResourcesPage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onTerms={() => setShowTerms(true)} />}
             {tab === "wellbeing" && <WellbeingPage onGoGazebo={openGazebo} />}

@@ -24,16 +24,24 @@
 // https://richardsresource.com — no shortener, no tracking
 // redirect, no tracking parameters of any kind.
 //
-// Behaviour: tap Share and the phone's native share sheet opens
+// Behaviour: two shares, because Messenger and text messages
+// behave differently (Richard, 2026-11-30). Tap "Share via text
+// message" and the phone's native share sheet opens
 // (navigator.share), sharing the cottage image + the link + the short
-// text. If the phone has no share sheet, the fallback opens the
-// visitor's own email app with a mailto: already filled in — email
-// apps already contain Forward, so the visitor can send it on, or
-// forward it, from there. Cancelling the share sheet does nothing:
-// it must never bounce the visitor into an email they did not ask for.
+// text. Tap "Share via messenger" and the share sheet opens with
+// text + link only, NO picture file: Messenger takes just the
+// picture file and drops the text and the link, so the link-only
+// share is what lets Messenger keep the link and build the
+// cottage card from the page's Open Graph tags. If the phone has
+// no share sheet, either way the fallback opens the visitor's own
+// email app with a mailto: already filled in — email apps already
+// contain Forward, so the visitor can send it on, or forward it,
+// from there. Cancelling the share sheet does nothing: it must
+// never bounce the visitor into an email they did not ask for.
 //
-// Sharing sends nothing about the visitor — no name, no
-// logs, nothing saved — and it earns +100 points for helping
+// Sharing sends nothing about the visitor's personal
+// information — except, of course, the standard from name the
+// message app shows — and it earns +100 points for helping
 // others, every time, no limit (Richard, 2026-11-28). The award
 // itself is made by the Share button in App.tsx, not here. It
 // never gates help:
@@ -88,6 +96,34 @@ export async function shareApp(): Promise<"shared" | "cancelled" | "emailed"> {
     } catch (err) {
       // The visitor closed the share sheet: that is a no, not a
       // failure — do not bounce them into an email they did not ask for.
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return "cancelled";
+      }
+      window.location.href = buildShareMailto();
+      return "emailed";
+    }
+  }
+  window.location.href = buildShareMailto();
+  return "emailed";
+}
+
+// Link-only share (Richard, 2026-11-30): "Share via messenger".
+// Same title, text and link as shareApp, but NO picture file —
+// Messenger drops the link when a file is sent with it, and keeps
+// the link when only text + link are sent, building the cottage
+// card from the Open Graph tags on the page. Same mailto fallback
+// and same cancel behaviour as shareApp.
+export async function shareLinkOnly(): Promise<"shared" | "cancelled" | "emailed"> {
+  const nav = window.navigator as ShareNavigator;
+  if (typeof nav.share === "function") {
+    try {
+      await nav.share({
+        title: SHARE_TITLE,
+        text: SHARE_TEXT,
+        url: SHARE_URL,
+      });
+      return "shared";
+    } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return "cancelled";
       }

@@ -7,7 +7,7 @@ import welcomeCottage from "./assets/welcome-cottage.jpg";
 import myLifeGarden from "./assets/my-life-garden.webp";
 import myLifeGardenGazebo from "./assets/my-life-garden-gazebo.webp";
 import myLifeGardenCozyRoom from "./assets/my-life-garden-cozy-room.webp";
-import { shareApp } from "./share";
+import { shareApp, shareLinkOnly } from "./share";
 import { MY_MUSIC_COUNT, myMusicLabel, isMyMusicAudioFile, loadMyMusicSongs, loadMyMusicBlob, saveMyMusicSong, deleteMyMusicSong, type MyMusicSong } from "./my-music";
 import { searchApp, loadLastPlace, saveLastPlace, LAST_PLACE_LABELS } from "./search";
 
@@ -4666,32 +4666,39 @@ function HappyButton() {
 
 /* ---------- Share button (Richard, 2026-11-19, Mission Possible) ---------- */
 
-// The Share button — Home only, one button, right after the Happy
+// The Share buttons — Home only, two buttons, right after the Happy
 // Button, so the order on Home stays cottage → welcome line → true
-// message → Happy Button → Share → the rest of Home. It does not
+// message → Happy Button → Share → the rest of Home. They do not
 // move or obscure the true message, the Happy Button, or the crisis
 // box (which stays after the tabs, before the points box). Warm and
 // gentle, spring palette like the rest of Home: leaf-green border,
 // soft surface, no shouting.
 //
-// One tap opens the phone's native share sheet with the Mission
-// Possible cottage image + the link + the short text (see share.ts);
-// if the phone has no share sheet, it opens the visitor's own email
-// app with a mailto: already filled in — email apps already contain
-// Forward, so the visitor can send it on from there. Sharing sends
-// nothing about the visitor — no name, nothing saved, no recipient
-// tracked — and it earns +100 points for helping others, EVERY time
-// you share, no limit (Richard, 2026-11-28: "The sender should
-// plainly see that they get 100 points for helping others, no
-// limit."). The award is server-side, on the same path as the other
-// server-side awards, but with NO once-ever or daily cap: every successful share pays
+// Two ways to share, spelled out in the card (Richard, 2026-11-30):
+// "Share via messenger" sends just the link — Messenger drops the
+// link when a picture file is sent with it, so the link-only share
+// is what keeps the link, and Messenger builds the cottage card
+// from the page's Open Graph tags. "Share via text message" sends
+// the cottage picture + the link + the short text, as it always
+// has — text messages show the picture fine. One tap on either
+// opens the phone's native share sheet (see share.ts); if the
+// phone has no share sheet, it opens the visitor's own email app
+// with a mailto: already filled in — email apps already contain
+// Forward, so the visitor can send it on from there. Sharing
+// sends nothing about the visitor's personal information —
+// except, of course, the standard from name — and it earns +100
+// points for helping others, EVERY time you share, no limit
+// (Richard, 2026-11-28: "The sender should plainly see that they
+// get 100 points for helping others, no limit."). The award is
+// server-side, on the same path as the other server-side awards,
+// but with NO once-ever or daily cap: every successful share pays
 // 100 again. Cancelling the share sheet pays nothing — closing it
 // is a no, not a share. It never gates help.
 function ShareButton() {
   const { award } = usePoints();
   const [status, setStatus] = useState<"idle" | "shared" | "emailed">("idle");
-  const share = async () => {
-    const result = await shareApp();
+  const share = async (linkOnly: boolean) => {
+    const result = linkOnly ? await shareLinkOnly() : await shareApp();
     if (result === "shared" || result === "emailed") {
       // +100 per share, no limit (Richard, 2026-11-28). "shared"
       // is the native share sheet completing; "emailed" is the
@@ -4706,20 +4713,31 @@ function ShareButton() {
   return (
     <div className="felt-card mb-5 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--surface)] p-5" role="region" aria-label="Share Richard's Resource">
       <p className="text-center font-display text-xl font-bold text-[var(--text)]">Share it with someone who could use it</p>
+      <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
+        Two ways to share. Share via messenger sends just the link, so the link stays. Share via text message sends the cottage picture.
+      </p>
       <p className="mt-2 text-center text-base font-bold leading-relaxed text-[var(--text)]">
         Share it and earn 100 points for helping others — every time, no limit.
       </p>
       <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
-        Know someone who could use a little help? Share the cottage — free, no account, no fuss. Sharing sends nothing about you: no name, nothing saved.
+        You&apos;re welcome to share this RR Free self-help with anyone. Clicking share sends them the link for their very own personal app. Nothing about your personal information is shared, except, of course, the standard from name. 🙂❤️
       </p>
-      <div className="mt-4 flex justify-center">
+      <div className="mt-4 flex flex-col items-center gap-2">
         <button
           type="button"
-          onClick={share}
-          aria-label="Share Richard's Resource"
+          onClick={() => share(true)}
+          aria-label="Share via messenger"
           className="felt-btn min-h-12 cursor-pointer rounded-[var(--radius)] bg-[var(--leaf)] px-6 text-lg font-bold text-white"
         >
-          Share Richard&apos;s Resource
+          Share via messenger
+        </button>
+        <button
+          type="button"
+          onClick={() => share(false)}
+          aria-label="Share via text message"
+          className="felt-btn min-h-12 cursor-pointer rounded-[var(--radius)] bg-[var(--leaf)] px-6 text-lg font-bold text-white"
+        >
+          Share via text message
         </button>
       </div>
       {status === "shared" && (

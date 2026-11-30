@@ -88,8 +88,15 @@ test("Share button: the exact link, the exact text, no tracking, no personal dat
   // share.ts — share.ts only builds the share sheet / mailto.
   assert.ok(!share.includes("award("),
     "share.ts must not award points itself — the Share button in App.tsx awards them");
-  assert.ok(src.includes("no name, nothing saved"),
-    "the button must tell the visitor sharing sends nothing about them");
+  // Richard, 2026-11-30: the old line was not quite true — the
+  // message app does show who sent it. The new wording says so
+  // plainly, in his words, punctuation fixed by his go-ahead.
+  assert.ok(src.includes("You&apos;re welcome to share this RR Free self-help with anyone. Clicking share sends them the link for their very own personal app. Nothing about your personal information is shared, except, of course, the standard from name."),
+    "the Share card must carry Richard's new wording, verbatim");
+  assert.ok(!src.includes("Sharing sends nothing about you: no name, nothing saved."),
+    "the old share wording must be gone — it claimed sharing sends nothing about you, but the message app shows the sender");
+  assert.ok(!share.includes("Sharing sends nothing about you: no name, nothing saved."),
+    "the old share wording must be gone from share.ts too");
 });
 
 test("Share button: native share sheet first, mailto fallback, cancelling does nothing", () => {
@@ -109,7 +116,10 @@ test("Share button: native share sheet first, mailto fallback, cancelling does n
 
 test("Share button: Home only, after the true message, before the Happy Button, before the rest of Home", () => {
   assert.ok(src.includes("function ShareButton()"), "a ShareButton component must exist");
-  assert.ok(src.includes("Share Richard&apos;s Resource"), "the button must say “Share Richard's Resource”");
+  assert.ok(src.includes("Share via messenger"), "there must be a “Share via messenger” button");
+  assert.ok(src.includes("Share via text message"), "there must be a “Share via text message” button");
+  assert.ok(!src.includes("Share Richard&apos;s Resource</button>") && !src.includes(">Share Richard&apos;s Resource<"),
+    "the old single “Share Richard's Resource” button must be gone — it is two buttons now");
   assert.ok(home.includes("<ShareButton />"), "the Share button must be on Home");
   assert.equal(src.match(/<ShareButton \/>/g)?.length, 1, "there must be exactly one Share button in the app");
   const happyAt = home.indexOf("<HappyButton />");
@@ -169,6 +179,73 @@ test("Share points: +100 per share, no limit — sender plainly sees it, before 
   assert.ok(schema.includes('"share"'), "server pointActions must include share");
   assert.ok(sql.includes("'share'"), "migration must widen the Neon action CHECK to share");
   assert.ok(api.includes('"share"'), "client PointAction must include share");
+});
+
+test("Share via messenger: link only, no picture file — Messenger keeps the link", () => {
+  // Richard, 2026-11-30: sharing to Messenger showed only the
+  // cottage pic, no caption, no link — Messenger takes just the
+  // picture file and drops the text and the link. The messenger
+  // button must share text + link only, with no file at all, so
+  // Messenger keeps the link and builds the cottage card from
+  // the page's Open Graph tags.
+  assert.ok(share.includes("export async function shareLinkOnly"),
+    "share.ts must export a link-only share for Messenger");
+  const linkOnly = share.slice(share.indexOf("export async function shareLinkOnly"));
+  assert.ok(linkOnly.includes("url: SHARE_URL"),
+    "the link-only share must pass the link in its url field, once");
+  assert.ok(linkOnly.includes("text: SHARE_TEXT"),
+    "the link-only share must pass the same one-line text");
+  assert.ok(!linkOnly.includes("files"),
+    "the link-only share must never mention files — no picture file, or Messenger drops the link");
+  assert.ok(!linkOnly.includes("fetch(shareCottage)") && !linkOnly.includes("new File("),
+    "the link-only share must not fetch or attach the cottage image");
+  assert.ok(linkOnly.includes("AbortError") && linkOnly.includes('"cancelled"'),
+    "closing the link-only share sheet must be a cancel, never a bounce into email");
+  assert.ok(linkOnly.includes("buildShareMailto"),
+    "the link-only share must fall back to the same mailto when there is no share sheet");
+  // The messenger button in App.tsx must call the link-only share.
+  const button = src.slice(src.indexOf("function ShareButton()"), src.indexOf("/* ---------- self Check in"));
+  assert.ok(button.includes("shareLinkOnly()"),
+    "the “Share via messenger” button must call shareLinkOnly");
+  assert.ok(button.includes("Share via messenger"),
+    "the messenger button must be labelled exactly “Share via messenger”");
+  // The text-message button must still call the picture share.
+  assert.ok(button.includes("shareApp()"),
+    "the “Share via text message” button must call shareApp, the picture share");
+  assert.ok(button.includes("Share via text message"),
+    "the text-message button must be labelled exactly “Share via text message”");
+  // One shared award handler, used by both buttons: cancelling
+  // either pays nothing, a completed share from either pays +100.
+  assert.equal((button.match(/award\("home", "share"\)/g) ?? []).length, 1,
+    "both share buttons must award through one shared handler — exactly one award call");
+  // The card must spell out why there are two buttons.
+  assert.ok(button.includes("Share via messenger sends just the link, so the link stays."),
+    "the Share card must spell out why the messenger button sends just the link");
+  assert.ok(button.includes("Share via text message sends the cottage picture."),
+    "the Share card must spell out why the text-message button sends the cottage picture");
+});
+
+test("Open Graph tags: the cottage card Messenger builds from the link", () => {
+  // Richard, 2026-11-30: the site had NO Open Graph tags at all,
+  // so a link-only share had nothing to build a card from. The
+  // tags must be in the page head, with the cottage as an absolute
+  // URL the recipient's app can fetch.
+  const html = readFileSync(path.join(root, "client", "index.html"), "utf8");
+  assert.ok(html.includes("<meta property=\"og:title\" content=\"Richard's Resource"),
+    "og:title must be present");
+  assert.ok(html.includes("<meta property=\"og:description\" content=\"Richard's Resource — a free self-help app. We are so Happy you are here.\""),
+    "og:description must match the share text");
+  const ogImage = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? "";
+  assert.ok(ogImage.startsWith("https://"),
+    "og:image must be an absolute https URL, not a relative path");
+  assert.ok(ogImage.includes("welcome-cottage.jpg"),
+    "og:image must be the welcome cottage");
+  assert.ok(html.includes('<meta property="og:url" content="https://richardsresource.com"'),
+    "og:url must be exactly https://richardsresource.com");
+  assert.ok(html.includes('<meta property="og:type" content="website"'),
+    "og:type must be website");
+  assert.ok(html.includes('<meta name="twitter:card" content="summary_large_image"'),
+    "twitter:card must be summary_large_image");
 });
 
 // Live server check, same pattern as the My Muse test: spawns the

@@ -221,8 +221,8 @@ test("Share via messenger: link only, no picture file — Messenger keeps the li
   // The card must spell out why there are two buttons.
   assert.ok(button.includes("Share via messenger sends just the link, so the link stays."),
     "the Share card must spell out why the messenger button sends just the link");
-  assert.ok(button.includes("Share via text message sends the cottage picture."),
-    "the Share card must spell out why the text-message button sends the cottage picture");
+  assert.ok(button.includes("Share via text message displays the warm cottage and link."),
+    "the Share card must spell out why the text-message button displays the warm cottage and link");
 });
 
 test("Open Graph tags: the cottage card Messenger builds from the link", () => {

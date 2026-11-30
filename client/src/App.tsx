@@ -4714,7 +4714,7 @@ function ShareButton() {
     <div className="felt-card mb-5 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--surface)] p-5" role="region" aria-label="Share Richard's Resource">
       <p className="text-center font-display text-xl font-bold text-[var(--text)]">Share it with someone who could use it</p>
       <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
-        Two ways to share. Share via messenger sends just the link, so the link stays. Share via text message sends the cottage picture.
+        Two ways to share. Share via messenger sends just the link, so the link stays. Share via text message displays the warm cottage and link.
       </p>
       <p className="mt-2 text-center text-base font-bold leading-relaxed text-[var(--text)]">
         Share it and earn 100 points for helping others — every time, no limit.

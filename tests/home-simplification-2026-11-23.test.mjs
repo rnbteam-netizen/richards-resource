@@ -67,11 +67,15 @@ test("Welcome line: at the very top of Home, before the cottage — and still on
   assert.ok(lineAt < home.indexOf("your personal cottage"), "the welcome line must come before the true message");
 });
 
-test("My Muse: removed entirely 2026-11-29, at Richard's word — no card, no link, no points", () => {
+test("My Muse: old card removed entirely 2026-11-29, at Richard's word — and re-added 2026-12-01 as one card with the only link", () => {
   assert.ok(card.includes("My Muse REMOVED"), "the old My Muse section must say plainly it was removed");
   assert.ok(!src.includes("function MyMuseCard("), "there must be no MyMuseCard component");
   assert.ok(!home.includes("MyMuseCard"), "Home must render no My Muse card");
-  assert.ok(!src.includes("muse.ai"), "no link out to Muse may remain");
+  // Re-added 2026-12-01, in a new form: exactly one link out to
+  // Muse in the whole app — the Talk to Muse link in the Muse
+  // card in "The tabs" list on Home — and no standalone page.
+  assert.equal((src.match(/https:\/\/muse\.ai/g) ?? []).length, 1, "exactly one link out to Muse may exist — the Talk to Muse link in the Muse card");
+  assert.ok(!src.includes("function MusePage("), "there must be no standalone Muse page");
   assert.ok(!src.includes('award("home", "myMuse")'), "nothing may award myMuse points any more");
   assert.ok(!searchApp("ai").some((r) => r.id === "my-muse"), "searching 'ai' must not find My Muse any more");
 });

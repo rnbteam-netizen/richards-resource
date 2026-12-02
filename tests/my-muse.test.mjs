@@ -1,18 +1,22 @@
 // My Muse REMOVED (Richard, 2026-11-29): "we please need to
-// remove the Muse option on the app."
-//
-// The whole option is gone: no "My Muse" card on Home, no
-// "Would you like to chat with Muse?", no "Yes, chat with
-// Muse" / "Maybe later", no "Talk to My Muse", no link out to
-// Muse, no return link in that card, no search entry, no +100
-// once-ever My Muse points. The server now pays 0 for myMuse
-// and inserts nothing, while points already earned stay
-// earned — the myMuse value, its label and its unique index
-// stay so historical rows keep their meaning and still read
-// well. The end-of-Home credit line stays: "To prove AI is
-// here to help, Richard's Resource and Muse created this free
-// app to help everyone." — credit for the work, not an option
-// to chat with a random Muse.
+// remove the Muse option on the app." — then RE-ADDED, in a new
+// form (Richard, 2026-12-01): a Muse button with the other top
+// selection options, and one Muse card that resides with the
+// other cards in the "The tabs" list on Home — not a standalone
+// page, and not a tab. The old option is still gone: no "My Muse"
+// card on Home, no "Would you like to chat with Muse?", no "Yes,
+// chat with Muse" / "Maybe later", no "Talk to My Muse", no
+// +100 once-ever My Muse points. The new card holds Richard's
+// brief explanation, verbatim, and the one link out to Muse,
+// labelled "Talk to Muse". No points for tapping it, no data
+// sharing: a fresh Muse knows nothing about the visitor or the
+// app. The server now pays 0 for myMuse and inserts nothing,
+// while points already earned stay earned — the myMuse value,
+// its label and its unique index stay so historical rows keep
+// their meaning and still read well. The end-of-Home credit line
+// stays: "To prove AI is here to help, Richard's Resource and
+// Muse created this free app to help everyone." — credit for the
+// work, not an option to chat with a random Muse.
 //
 // Spawns the built server (dist-server/server.js) with no
 // DATABASE_URL, so it uses the in-memory Postgres fallback —
@@ -33,7 +37,7 @@ const searchSrc = readFileSync(path.join(root, "client", "src", "search.ts"), "u
 const museSrc = readFileSync(path.join(root, "client", "src", "my-muse.ts"), "utf8");
 const home = src.slice(src.indexOf("function HomePage("), src.indexOf("function ResourcesPage("));
 
-test("My Muse option is gone from Home: no card, no question, no buttons, no link", () => {
+test("Old My Muse is still gone from Home; the new Muse card (2026-12-01) is the only way out to Muse", () => {
   assert.ok(!src.includes("function MyMuseCard("), "there must be no MyMuseCard component");
   assert.ok(!home.includes("MyMuseCard"), "Home must render no My Muse card");
   assert.ok(!home.includes("My Muse"), "Home must say My Muse nowhere — not even in a comment");
@@ -42,14 +46,35 @@ test("My Muse option is gone from Home: no card, no question, no buttons, no lin
   assert.ok(!home.includes("Yes, chat with Muse"), "Home must offer no Yes, chat with Muse");
   assert.ok(!home.includes("Maybe later"), "Home must offer no Maybe later for Muse");
   assert.ok(!home.includes("Personal Muse Assistant"), "Home must promise no Personal Muse Assistant");
-  assert.ok(!src.includes("muse.ai"), "no muse.ai link may remain anywhere in the app source");
+  // The new Muse card (Richard, 2026-12-01) holds the only link
+  // out to Muse in the whole app: exactly one muse.ai link, in
+  // that card, labelled "Talk to Muse" — and no standalone page.
+  assert.equal((src.match(/https:\/\/muse\.ai/g) ?? []).length, 1, "exactly one link out to Muse may exist — the Talk to Muse link in the Muse card");
+  assert.ok(src.includes("Talk to Muse"), "the Muse card must offer Talk to Muse");
+  assert.ok(!src.includes("function MusePage("), "there must be no standalone Muse page — the box resides with the other cards");
+  // The card resides with the others in "The tabs" list on Home:
+  // after the section heading, and it carries Richard's
+  // explanation, verbatim.
+  const tabsAt = home.indexOf('Section title="The tabs"');
+  const museAt = home.indexOf('id="muse"');
+  assert.ok(tabsAt > 0 && museAt > tabsAt, "the Muse card must sit inside the The tabs list on Home");
+  assert.ok(home.includes("Hi, this is where you'll find a link to Muse. Muse is a personal AI assistant and has no knowledge of you or this app. You may find it helpful. It is also no substitute for professional medical advice."),
+    "the Muse card must carry Richard's explanation, verbatim");
+  // The top "Muse" button is a real top button, like Gazebo and
+  // Check in — same NavTabButton shape, not a tab.
+  assert.ok(src.includes('ariaLabel="Muse — find the link to Muse"'), "the top Muse button must exist with its aria label");
   assert.ok(!src.includes('award("home", "myMuse")'), "nothing may award myMuse points any more");
   assert.ok(!searchSrc.includes("my-muse") && !searchSrc.includes("myMuse"),
-    "search must not index My Muse any more");
-  assert.ok(!searchApp("muse").some((r) => r.id === "my-muse"), "searching 'muse' must not find My Muse");
-  assert.ok(!searchApp("ai").some((r) => r.id === "my-muse"), "searching 'ai' must not find My Muse");
+    "search must not index the old My Muse any more");
+  assert.ok(!searchApp("muse").some((r) => r.id === "my-muse"), "searching 'muse' must not find the old My Muse");
+  assert.ok(!searchApp("ai").some((r) => r.id === "my-muse"), "searching 'ai' must not find the old My Muse");
   assert.ok(!searchApp("personal assistant").some((r) => r.id === "my-muse"),
-    "searching 'personal assistant' must not find My Muse");
+    "searching 'personal assistant' must not find the old My Muse");
+  // The new entry is what those searches find instead.
+  assert.equal(searchApp("muse")[0]?.id, "muse", "searching 'muse' must rank the new Muse card first");
+  assert.ok(searchApp("ai").some((r) => r.id === "muse"), "searching 'ai' must find the new Muse card");
+  assert.equal(searchApp("personal assistant")[0]?.id, "muse", "searching 'personal assistant' must find the new Muse card");
+  assert.ok(searchApp("muse")[0]?.openMuse, "the Muse result must carry the openMuse flag");
   // The module itself is a removal note now: it exports nothing.
   assert.deepEqual(Object.keys(myMuseModule), [], "my-muse.ts must export nothing any more");
   assert.ok(!museSrc.includes("muse.ai"), "my-muse.ts must hold no link out to Muse");

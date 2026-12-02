@@ -4830,10 +4830,17 @@ function CheckInCard({ pointEvents, focusRequest, returnLabel, onBack }: { point
 // there is no account — and defaults to it on return, with a
 // "Welcome back" banner. The My RR card that used to show this
 // on Home was deleted 2026-11-23; the returning itself stays.
-function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSpiritGuide }: { onGo: (t: TabId) => void; onOpenSiteMap?: () => void; onOpenCozyRoom?: () => void; onOpenGazebo?: () => void; onOpenSpiritGuide?: () => void }) {
+function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSpiritGuide, onOpenMuse }: { onGo: (t: TabId) => void; onOpenSiteMap?: () => void; onOpenCozyRoom?: () => void; onOpenGazebo?: () => void; onOpenSpiritGuide?: () => void; onOpenMuse?: () => void }) {
   const [query, setQuery] = useState("");
   const results = searchApp(query);
-  const open = (r: { tab: TabId; openSiteMap?: boolean; openCozyRoom?: boolean; openGazebo?: boolean; openSpiritGuide?: boolean }) => {
+  const open = (r: { tab: TabId; openSiteMap?: boolean; openCozyRoom?: boolean; openGazebo?: boolean; openSpiritGuide?: boolean; openMuse?: boolean }) => {
+    // Muse is not a tab: its result opens Home and scrolls
+    // to the Muse card in the "The tabs" list on Home.
+    if (r.openMuse && onOpenMuse) {
+      onOpenMuse();
+      setQuery("");
+      return;
+    }
     // The spirit guide is not a tab: its result opens the
     // garden list, scrolled to the name & spirit guide section.
     if (r.openSpiritGuide && onOpenSpiritGuide) {
@@ -4897,7 +4904,7 @@ function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSp
               <button type="button" onClick={() => open(r)} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--amber-soft)] p-3 text-left">
                 <span className="block font-bold text-[var(--text)]">{r.title}</span>
                 <span className="mt-0.5 block text-sm leading-relaxed text-[var(--dim)]">{r.snippet}</span>
-                <span className="mt-1 block text-xs font-bold uppercase tracking-widest text-[var(--accent)]">{r.openGazebo ? "Gazebo →" : r.openCozyRoom ? "Cozy Room →" : r.openSpiritGuide ? "Garden →" : r.openSiteMap ? "Trail map →" : `${LAST_PLACE_LABELS[r.tab]} tab →`}</span>
+                <span className="mt-1 block text-xs font-bold uppercase tracking-widest text-[var(--accent)]">{r.openMuse ? "Muse →" : r.openGazebo ? "Gazebo →" : r.openCozyRoom ? "Cozy Room →" : r.openSpiritGuide ? "Garden →" : r.openSiteMap ? "Trail map →" : `${LAST_PLACE_LABELS[r.tab]} tab →`}</span>
               </button>
             </li>
           ))}
@@ -4928,6 +4935,18 @@ function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSp
 // never part of the card: the last tab is still saved to
 // localStorage (saveLastPlace) and the app still defaults to
 // that tab on return, with the "Welcome back" banner.
+//
+// RE-ADDED, in a new form (Richard, 2026-12-01): the old My Muse
+// card, question, buttons and +100 points stay removed — they do
+// not come back. What comes back is a Muse button with the other
+// top selection options, and one Muse card that resides with the
+// other cards in the "The tabs" list on Home — not a standalone
+// page, and not a tab. The card holds Richard's brief explanation,
+// verbatim, and the link out to Muse, labelled "Talk to Muse".
+// No points for tapping it, no data sharing: a fresh Muse knows
+// nothing about the visitor or the app, and cannot see their RR
+// data, which lives only on their phone. Search finds it under
+// "Muse" (see search.ts, id "muse" — not the old "my-muse").
 // The marker line above stays so tests that slice the file up
 // to it keep working.
 
@@ -7955,7 +7974,7 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
   );
 }
 
-function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack }: {
+function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest }: {
   profiles: Profile[];
   logs: LogEntry[];
   pointEvents: PointEvent[];
@@ -7968,8 +7987,25 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   checkinRequest?: number;
   checkinReturnLabel?: string;
   onCheckinBack?: () => void;
+  // Opened from the top "Muse" button (Richard, 2026-12-01):
+  // which request to scroll the Muse card in "The tabs" list
+  // into view for — the card sits below the other tab cards,
+  // and a visitor coming from another tab should land on it,
+  // not hunt for it.
+  museRequest?: number;
 }) {
   const { byTab, total } = usePoints();
+  // Opened from the top "Muse" button: scroll the Muse card
+  // into view, once per request — same pattern as the Check in
+  // card above (CheckInCard, focusRequest).
+  const lastMuseRequestRef = useRef(0);
+  useEffect(() => {
+    if (!museRequest || museRequest === lastMuseRequestRef.current) return;
+    lastMuseRequestRef.current = museRequest;
+    try {
+      document.getElementById("muse")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch { /* scrolling is a nicety, never a blocker */ }
+  }, [museRequest]);
   // How points work (Richard, 2026-11-23): closed by default —
   // one button that opens a little pop-up with the explanation,
   // instead of the whole big expanded list on Home.
@@ -8192,6 +8228,23 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
             </p>
             <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">A quiet corner: meditation, prayer, gratitude, and a mindfulness moment — generic, for any faith or none, always optional. Nothing saved, nothing required.</p>
           </button>
+          {/* Muse (Richard, 2026-12-01): the Muse box resides
+              with the others, here in "The tabs" list — one card
+              among the rest, not a standalone page and not a tab.
+              It holds Richard's brief explanation, verbatim, and
+              the link out to Muse. No points for tapping it, and
+              no data sharing: a fresh Muse has no knowledge of
+              the visitor or this app, and cannot see their RR
+              data, which lives only on their phone. The top "Muse"
+              button and search both scroll Home to this card. */}
+          <div id="muse" className="felt-card w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] p-4" role="region" aria-label="Muse">
+            <p className="flex items-center gap-2 font-semibold text-[#2e2117]">
+              <span aria-hidden="true">💬</span>
+              Muse
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">Hi, this is where you'll find a link to Muse. Muse is a personal AI assistant and has no knowledge of you or this app. You may find it helpful. It is also no substitute for professional medical advice.</p>
+            <a href="https://muse.ai" target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">Talk to Muse</a>
+          </div>
         </div>
       </Section>
 
@@ -8473,6 +8526,7 @@ export function App() {
     setCozyRoomOpen(false);
     setGazeboNavActive(false);
     setCheckinNavActive(false);
+    setMuseNavActive(false);
     setSiteMapRequest((n) => n + 1);
     setShowTerms(false);
     setSurfCategory(null);
@@ -8512,6 +8566,7 @@ export function App() {
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setCheckinNavActive(false);
+    setMuseNavActive(false);
     setTab(siteMapReturnTab);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
@@ -8539,6 +8594,7 @@ export function App() {
     setCheckinReturnTab(tab);
     setCheckinRequest((n) => n + 1);
     setCheckinNavActive(true);
+    setMuseNavActive(false);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setSpiritGuideOpen(false);
@@ -8558,7 +8614,34 @@ export function App() {
   };
   const closeCheckin = () => {
     setCheckinNavActive(false);
+    setMuseNavActive(false);
     setTab(checkinReturnTab);
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
+  };
+  // Muse — the top button (Richard, 2026-12-01): "we could
+  // add a 'Talk to Muse AI' button, with the other options.
+  // A link sends them to a Muse." One tap opens Home,
+  // scrolled to the Muse card in "The tabs" list on Home,
+  // where Richard's brief explanation and the link out to
+  // Muse reside with the other cards. It is not a tab, and
+  // it pays no points — unlike the Check in button above,
+  // there is no award call here at all. A fresh Muse has no
+  // knowledge of the visitor or this app, and cannot see
+  // their RR data, which lives only on their phone.
+  const [museRequest, setMuseRequest] = useState(0);
+  const [museNavActive, setMuseNavActive] = useState(false);
+  const openMuse = () => {
+    setMuseRequest((n) => n + 1);
+    setMuseNavActive(true);
+    setSiteMapOpen(false);
+    setGazeboNavActive(false);
+    setCheckinNavActive(false);
+    setSpiritGuideOpen(false);
+    setCozyRoomOpen(false);
+    setTab("home");
+    setShowTerms(false);
+    setSurfCategory(null);
+    setPendingRide(null);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
   // Cozy Room nav point (Richard, 2026-11-27): "add a Cozy Room
@@ -8604,6 +8687,7 @@ export function App() {
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setCheckinNavActive(false);
+    setMuseNavActive(false);
     setCozyRoomOpen(false);
     setShowTerms(false);
     setSurfCategory(null);
@@ -8623,6 +8707,7 @@ export function App() {
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setCheckinNavActive(false);
+    setMuseNavActive(false);
     setSpiritGuideOpen(false);
     setCozyRoomOpen(false);
     setTab(t);
@@ -8804,7 +8889,7 @@ export function App() {
               last, to the right of Help & Resources. */}
           <NavTabButton
             active={tab === "home" && !siteMapOpen && !cozyRoomOpen}
-            onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setTab("home"); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
+            onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setTab("home"); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
             bg={TAB_PASTELS.home.inactiveBg}
             border={TAB_PASTELS.home.border}
             activeBg={TAB_PASTELS.home.activeBg}
@@ -8853,7 +8938,7 @@ export function App() {
               <NavTabButton
                 key={t.id}
                 active={isActive}
-                onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setTab(t.id); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
+                onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setTab(t.id); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
                 bg={pastel.inactiveBg}
                 border={pastel.border}
                 activeBg={pastel.activeBg}
@@ -8911,12 +8996,33 @@ export function App() {
             <span aria-hidden="true">✓</span>
             Check in
           </NavTabButton>
+          {/* Muse — a real top button, last in the nav, to the
+              right of Check in (Richard, 2026-12-01: "we could
+              add a 'Talk to Muse AI' button, with the other
+              options"). Same NavTabButton size and shape as the
+              other top buttons. It is not a tab: one tap opens
+              Home, scrolled to the Muse card in "The tabs" list
+              on Home, where the brief explanation and the link
+              out to Muse reside with the other cards. No points
+              for tapping it. */}
+          <NavTabButton
+            active={museNavActive && tab === "home" && !siteMapOpen && !cozyRoomOpen}
+            onClick={openMuse}
+            bg="#e8e6f7"
+            border="#b3aee0"
+            activeBg="#cfc9f0"
+            activeBorder="#7a6fc0"
+            ariaLabel="Muse — find the link to Muse"
+          >
+            <span aria-hidden="true">💬</span>
+            Muse
+          </NavTabButton>
         </nav>
 
         {/* Search (Richard, 2026-11-21): on every tab, right under
             the tab buttons, so it is there wherever you are. */}
         <div className="mt-4">
-          <SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} />
+          <SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} onOpenMuse={openMuse} />
         </div>
 
         {/* Welcome back (Richard, 2026-11-21): shown only when the
@@ -9025,7 +9131,7 @@ export function App() {
             {state.isPending && <p className="text-[var(--dim)]">Loading your plans and logs…</p>}
             {state.isError && <p className="text-[var(--crisis)]">Couldn't load your saved data. <button type="button" className="underline" onClick={() => state.refetch()}>Try again</button></p>}
             {state.isSuccess && tab === "home" && (
-              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} />
+              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} />
             )}
             {state.isSuccess && tab === "resources" && <ResourcesPage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onTerms={() => setShowTerms(true)} />}
             {tab === "wellbeing" && <WellbeingPage onGoGazebo={openGazebo} />}

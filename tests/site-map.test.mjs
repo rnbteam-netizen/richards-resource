@@ -60,9 +60,11 @@ test("Site Map opens the real trail map, immediately, at the top — no second m
   assert.ok(app.includes("onGoHome={closeSiteMap}"), "the standalone Map must close back through closeSiteMap");
   assert.ok(app.includes("onGoTab={goToTab}"), "the standalone Map must send Visit links through goToTab");
   // Opening pops up at the top: openSiteMap scrolls to the top.
+  // (Window 500, not 400: the Muse button added one more line
+  // to the opener, so the scroll sits just past 400 now.)
   const openAt = app.indexOf("const openSiteMap");
   assert.ok(openAt !== -1, "there must be an openSiteMap opener");
-  assert.ok(app.slice(openAt, openAt + 400).includes("scrollTo(0, 0)"), "opening the Site Map must scroll to the top, so the Map pops up at its heading");
+  assert.ok(app.slice(openAt, openAt + 500).includes("scrollTo(0, 0)"), "opening the Site Map must scroll to the top, so the Map pops up at its heading");
   // The heading is the Map's own heading, unchanged.
   assert.ok(map.includes("Map — My Life Garden Pathway"), "the trail map must still be headed Map — My Life Garden Pathway");
   // No second diagram: only one map SVG in the whole app.

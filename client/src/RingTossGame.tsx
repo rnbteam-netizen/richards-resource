@@ -101,6 +101,18 @@ function SwimmerFigure({ shirt, saved }: { shirt: string; saved: boolean }) {
 export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; onGoArcade?: () => void }) {
   const { award } = usePoints();
   const today = localDay();
+  // Drowning rescue — what to do if you see someone drowning
+  // (Richard, 2026-12-05: "Ring toss needs a link for what to
+  // do if you see someone drowning", scouting's reach, throw,
+  // row, go — and "Don't have to quote me. There are available
+  // nice links on the web. Please research"). Both links, as
+  // Richard confirmed ("Should we put both?" — "Yes please."):
+  // the Red Cross, "Reach or Throw, Don't Go", and Iowa DNR,
+  // "7 Tips to Prevent Drowning", which spells out Reach, Throw,
+  // Row, Go. The URLs are in the links only — never spelled out
+  // as text to read (Richard, 2026-12-05: links should be tapped,
+  // not a big long thing to read).
+  const [rescueOpen, setRescueOpen] = useState(false);
   const [level, setLevel] = useState(1);
   const config = levelConfig(level);
   const [swimmers, setSwimmers] = useState<Swimmer[]>(() => startSwimmers(levelConfig(1)));
@@ -336,6 +348,49 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
             Try level {level} again
           </button>
         )}
+        {/* What to do if you see someone drowning — tap to expand.
+          Collapsed by default, so it is one short line, not a big
+          block to read. The steps are the scouting way, Reach,
+          Throw, Row, Go, from the two links below — and call 911
+          first, or point at one person and tell them to call. */}
+        <div className="mt-4 rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)]">
+          <button
+            type="button"
+            aria-expanded={rescueOpen}
+            onClick={() => setRescueOpen((open) => !open)}
+            className="min-h-11 w-full rounded-[var(--radius)] px-4 py-2 text-left font-bold text-[var(--text)]"
+          >
+            {rescueOpen ? "▾" : "▸"} What to do if you see someone drowning
+          </button>
+          {rescueOpen && (
+            <div className="px-4 pb-4">
+              <p className="leading-relaxed text-[var(--text)]">
+                Call 911 first — or point at one person and tell them to call.
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 leading-relaxed text-[var(--text)]">
+                <li><strong>Reach</strong> — from shore, reach with a pole, branch, rope or towel. Stay on land.</li>
+                <li><strong>Throw</strong> — throw something that floats: a ring, a life jacket, a cooler.</li>
+                <li><strong>Row</strong> — if they are too far out and a boat is there, row to them.</li>
+                <li><strong>Go</strong> — only as a last resort, and only if you are trained. Don&apos;t go in otherwise.</li>
+              </ul>
+              <p className="mt-3 leading-relaxed text-[var(--text)]">
+                Learn more:
+              </p>
+              <ul className="mt-1 space-y-2">
+                <li>
+                  <a href="https://www.redcross.org/content/dam/redcross/training-services/whale-tales/pdfs/Lesson_8_FINAL.pdf" target="_blank" rel="noreferrer" className="font-bold text-[var(--accent)] underline">
+                    Red Cross — Reach or Throw, Don&apos;t Go
+                  </a>
+                </li>
+                <li>
+                  <a href="https://www.iowadnr.gov/news-release/2015-06-26/7-tips-prevent-drowning" target="_blank" rel="noreferrer" className="font-bold text-[var(--accent)] underline">
+                    Iowa DNR — 7 Tips to Prevent Drowning
+                  </a>
+                </li>
+              </ul>
+            </div>
+          )}
+        </div>
         {onGoArcade && (
           <button type="button" onClick={() => { onGoArcade(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} className="mt-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-semibold text-[var(--text)]">
             ← Back to The Arcade

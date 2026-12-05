@@ -20,18 +20,35 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { levelConfig, missionBonusPoints, swimmerAtLanding, tossHits, RING_TOSS_POINTS, RING_TOSS_DAILY_CAP } from "../client/src/ringtoss.ts";
 
-test("levels grow: more people, faster, farther, fewer rings — with a bigger, more forgiving window on level 2+", () => {
+test("levels grow: more people, faster, farther, fewer rings on levels 1–3, then one ring per person — with a bigger, more forgiving window on level 2+", () => {
   const l1 = levelConfig(1);
   const l2 = levelConfig(2);
   const l3 = levelConfig(3);
   const l4 = levelConfig(4);
+  const l5 = levelConfig(5);
+  const l6 = levelConfig(6);
   assert.equal(l1.people, 1);
   assert.equal(l2.people, 2);
   assert.equal(l3.people, 3);
   assert.equal(l4.people, 4);
+  assert.equal(l5.people, 5);
+  assert.equal(l6.people, 5, "people top out at 5 in the water");
   assert.ok(l1.speed < l2.speed && l2.speed < l3.speed && l3.speed < l4.speed, "swimmers get faster every level");
   assert.ok(l1.swimmerY > l2.swimmerY && l2.swimmerY > l3.swimmerY, "people get farther away every level");
-  assert.ok(l1.rings > l2.rings && l2.rings > l3.rings, "rings get fewer every level");
+  assert.ok(l1.rings > l2.rings && l2.rings > l3.rings, "rings get fewer every level on levels 1–3");
+  // Levels 1–3 are unchanged (Richard, 2026-12-05): 5, 4, 3 rings.
+  assert.equal(l1.rings, 5, "level 1 keeps 5 rings");
+  assert.equal(l2.rings, 4, "level 2 keeps 4 rings");
+  assert.equal(l3.rings, 3, "level 3 keeps 3 rings");
+  // Level 4 is 4 rings, level 5 is 5 rings, level 6+ stays 5 —
+  // one ring per person, so a level is always finishable.
+  // Before this fix level 4 had 4 people but only 3 rings.
+  assert.equal(l4.rings, 4, "level 4 has 4 rings, one per person");
+  assert.equal(l5.rings, 5, "level 5 has 5 rings, one per person");
+  assert.equal(l6.rings, 5, "level 6+ stays at 5 rings, one per person");
+  for (const cfg of [l1, l2, l3, l4, l5, l6]) {
+    assert.ok(cfg.rings >= cfg.people, `level ${cfg.level} must have at least one ring per person (${cfg.rings} rings, ${cfg.people} people)`);
+  }
   // The window does NOT shrink any more (Richard, 2026-12-05:
   // level 2+ was a wee bit too picky). Level 1 stays at 9;
   // level 2 is bigger (11) and level 3+ is bigger too (10) —

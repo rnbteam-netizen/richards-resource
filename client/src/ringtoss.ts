@@ -40,7 +40,11 @@ export type RingTossLevel = {
   speed: number;
   /** How far away they are — nearer is bigger and easier to hit. */
   distance: RingTossDistance;
-  /** How many rings you get this level — fewer as it gets harder. */
+  /** How many rings you get this level. Levels 1–3 get fewer
+   *  as it gets harder (5, 4, 3). From level 4 on there is one
+   *  ring per person to save (4, 5, then 5 — people top out at
+   *  5), so a level is always finishable, just with no ring to
+   *  spare: miss one and someone is still in the water. */
   rings: number;
   /** Hit window, in percent of the lake width. Level 1 is 9,
    *  exactly as before (Richard confirmed 2026-12-05: level 1
@@ -64,8 +68,12 @@ export type RingTossLevel = {
  *  Level 1 is 1 person to save, level 2 is 2 people, level 3 is 3 people,
  *  and so on — you have to complete the mission to advance to the next
  *  one. People top out at 5 in the water at once (a phone lake only
- *  holds so many), but the speed keeps rising and the rings stay few,
- *  so it keeps getting harder after that too. The hit window does NOT
+ *  holds so many), and rings top out at 5 too — one ring per person
+ *  from level 4 on (Richard, 2026-12-05: "maybe we should have four
+ *  rings in level four"). Before that fix, rings were Math.max(3,
+ *  6 - level), so level 4 had 4 people but only 3 rings and could
+ *  never be finished. The speed keeps rising, so it keeps getting
+ *  harder after that too. The hit window does NOT
  *  shrink any more: level 1 stays at 9, level 2 is 11 and level 3+
  *  is 10 (Richard, 2026-12-05: level 2+ was a wee bit too picky,
  *  make it easier — a ring landing close to the person counts).
@@ -75,12 +83,13 @@ export type RingTossLevel = {
 export function levelConfig(level: number): RingTossLevel {
   const l = Math.max(1, Math.floor(level));
   const distance: RingTossDistance = l <= 1 ? "near" : l === 2 ? "mid" : "far";
+  const people = Math.min(l, 5);
   return {
     level: l,
-    people: Math.min(l, 5),
+    people,
     speed: 5 + l * 2.5,
     distance,
-    rings: Math.max(3, 6 - l),
+    rings: l <= 3 ? 6 - l : people,
     hitRadius: distance === "near" ? 9 : distance === "mid" ? 11 : 10,
     flightMs: distance === "near" ? 450 : distance === "mid" ? 650 : 850,
     swimmerY: distance === "near" ? 62 : distance === "mid" ? 52 : 42,

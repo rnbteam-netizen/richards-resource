@@ -5,7 +5,7 @@
 // asked. Difficulty rises every level, and you have to complete
 // the mission to advance: level 1 is 1 person to save, level 2 is
 // 2 people, level 3 is 3 people, and so on — faster, farther,
-// more people, fewer rings, and more points for finishing each
+// more people, and more points for finishing each
 // mission (+100 per rescue, plus a flat +100 mission bonus for
 // finishing the level and getting to the next one, Richard,
 // 2026-12-05). No boats (Richard, 2026-12-05, voice call): level
@@ -113,6 +113,16 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
   // as text to read (Richard, 2026-12-05: links should be tapped,
   // not a big long thing to read).
   const [rescueOpen, setRescueOpen] = useState(false);
+  // The drowning-rescue section, so the out-of-rings question
+  // can open it and scroll to it (Richard, 2026-12-05: if
+  // someone is still in the water struggling, "What should I
+  // do next to save a drowning person?").
+  const rescueRef = useRef<HTMLDivElement>(null);
+  // Which rescue the player picked when the rings ran out —
+  // Reach, Throw, Row or Go. Row is the right answer here:
+  // they can't reach him, and they can't throw anything to
+  // him (no rings left), so the answer is actually row.
+  const [rescuePick, setRescuePick] = useState<"Reach" | "Throw" | "Row" | "Go" | null>(null);
   const [level, setLevel] = useState(1);
   const config = levelConfig(level);
   const [swimmers, setSwimmers] = useState<Swimmer[]>(() => startSwimmers(levelConfig(1)));
@@ -169,9 +179,49 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
     setLevelPoints(0);
     setFlying(null);
     flyingRef.current = false;
+    setRescuePick(null);
     setPhase("playing");
     setMessage(`Level ${nextLevel} — ${next.people} ${next.people === 1 ? "person" : "people"} in the water. Tap the lake, toss the ring, save them!`);
     if (typeof window !== "undefined") scrollToGame();
+  };
+
+  // Row rescue: the rings have run out and someone is still in
+  // the water. Row is the right answer — they can't reach him,
+  // and they can't throw anything to him — so rowing out saves
+  // them and completes the mission, with the row rescue: +100
+  // per person still out there, plus the flat +100 mission
+  // bonus, just like a ring rescue (Richard, 2026-12-05:
+  // "If they pick row maybe they win").
+  const rowRescue = () => {
+    const remaining = swimmersRef.current.filter((s) => !s.saved);
+    if (remaining.length === 0) return;
+    setSwimmers((prev) => prev.map((s) => ({ ...s, saved: true })));
+    setSavedCount((n) => n + remaining.length);
+    setLevelPoints((n) => n + RING_TOSS_POINTS * remaining.length);
+    remaining.forEach(() => award("home", "ringToss", today));
+    sounds.playHappySound("bell");
+    const bonus = missionBonusPoints(configRef.current);
+    award("home", "ringToss", today);
+    setLevelPoints((n) => n + bonus);
+    setPhase("levelDone");
+    setMessage(
+      `You rowed out and saved ${remaining.length} ${remaining.length === 1 ? "person" : "people"} — ${RING_TOSS_POINTS * configRef.current.people + bonus} points for this mission.`,
+    );
+  };
+
+  // What to do next, when the rings have run out: Reach, Throw,
+  // Row or Go. Only Row wins. A wrong pick does not win — it
+  // says why it won't work here, and opens the drowning
+  // instructions so the player can read them and try again.
+  const pickRescue = (choice: "Reach" | "Throw" | "Row" | "Go") => {
+    if (choice === "Row") {
+      rowRescue();
+      return;
+    }
+    setRescuePick(choice);
+    setRescueOpen(true);
+    // Let the section open first, then scroll to it.
+    window.setTimeout(() => rescueRef.current?.scrollIntoView({ block: "start" }), 50);
   };
 
   const toss = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -336,7 +386,7 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
             </p>
             <p className="mt-2 leading-relaxed text-[var(--text)]">
               Next mission: {levelConfig(level + 1).people} {levelConfig(level + 1).people === 1 ? "person" : "people"} to save.{" "}
-              Farther away, moving faster, and fewer rings.
+              Farther away, moving faster, and more people to save.
             </p>
             <button type="button" onClick={() => startLevel(level + 1)} className="felt-btn mt-3 min-h-12 w-full rounded-[var(--radius)] bg-[var(--accent)] px-4 font-bold text-white">
               Next mission — level {level + 1} →
@@ -344,16 +394,51 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
           </div>
         )}
         {phase === "gameOver" && (
-          <button type="button" onClick={() => startLevel(level)} className="felt-btn mt-4 min-h-12 w-full rounded-[var(--radius)] bg-[var(--accent)] px-4 font-bold text-white">
-            Try level {level} again
-          </button>
+          <div className="mt-4 rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] p-4 text-center">
+            <p className="font-bold leading-relaxed text-[var(--text)]">
+              Someone is still in the water struggling.
+            </p>
+            <p className="mt-2 font-bold leading-relaxed text-[var(--text)]">
+              What should I do next to save a drowning person?
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {(["Reach", "Throw", "Row", "Go"] as const).map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  onClick={() => pickRescue(choice)}
+                  className="felt-btn min-h-12 rounded-[var(--radius)] bg-[var(--accent)] px-4 font-bold text-white"
+                >
+                  {choice}
+                </button>
+              ))}
+            </div>
+            {rescuePick === "Reach" && (
+              <p className="mt-3 font-bold leading-relaxed text-[var(--text)]" role="status">
+                Reach won&apos;t work — you can&apos;t reach him from here. Read the drowning instructions below and try again.
+              </p>
+            )}
+            {rescuePick === "Throw" && (
+              <p className="mt-3 font-bold leading-relaxed text-[var(--text)]" role="status">
+                Throw won&apos;t work — you have no rings left to throw. Read the drowning instructions below and try again.
+              </p>
+            )}
+            {rescuePick === "Go" && (
+              <p className="mt-3 font-bold leading-relaxed text-[var(--text)]" role="status">
+                Go — don&apos;t go in unless you are trained. That&apos;s not the answer here. Read the drowning instructions below and try again.
+              </p>
+            )}
+            <button type="button" onClick={() => startLevel(level)} className="felt-btn mt-3 min-h-12 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">
+              Try level {level} again
+            </button>
+          </div>
         )}
         {/* What to do if you see someone drowning — tap to expand.
           Collapsed by default, so it is one short line, not a big
           block to read. The steps are the scouting way, Reach,
           Throw, Row, Go, from the two links below — and call 911
           first, or point at one person and tell them to call. */}
-        <div className="mt-4 rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)]">
+        <div ref={rescueRef} className="mt-4 rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)]">
           <button
             type="button"
             aria-expanded={rescueOpen}

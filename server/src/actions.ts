@@ -24,7 +24,7 @@ export type Db = PoolLike;
 
 export const categoryEnum = z.enum(["alcohol", "smoking", "gambling", "drugs", "codependency"]);
 export const pointTabEnum = z.enum(["home", "alcohol", "smoking", "gambling", "drugs", "codependency", "food", "screens", "wellbeing", "longevity", "peace"]);
-export const pointActionEnum = z.enum(["welcome", "touch", "field", "quitDate", "daySuccess", "relapse", "pause", "plan", "log", "screening", "slotLesson", "phoneFree", "checkin", "screenOff", "dailyCheckin", "quietMoment", "happyMoment", "myMuse", "share"]);
+export const pointActionEnum = z.enum(["welcome", "touch", "field", "quitDate", "daySuccess", "relapse", "pause", "plan", "log", "screening", "slotLesson", "phoneFree", "checkin", "screenOff", "dailyCheckin", "quietMoment", "happyMoment", "myMuse", "share", "ringToss", "balloonPop", "balloonBonus"]);
 export const dayString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const deviceIdSchema = z.string().uuid();
 
@@ -111,6 +111,23 @@ export const POINT_VALUES: Record<z.infer<typeof pointActionEnum>, number> = {
   happyMoment: 10,
   myMuse: 0, // historical only — removed 2026-11-29: never awarded again; awardPoints refuses myMuse before any insert, so this is never paid. Kept so past rows keep their action name.
   share: 100,
+  // Ring Toss (Richard, 2026-12-05): +100 per rescue in the Arcade
+  // ring-toss game, and a flat +100 for finishing a mission /
+  // getting to the next level — both through this one action,
+  // capped at 8 scored awards a day, like the Happy Button
+  // (800 max a day).
+  ringToss: 100,
+  // Balloon Pop (Richard, 2026-12-05): +10 per balloon popped
+  // in the Arcade balloon-pop game, and a +50 bonus for
+  // finishing a screen before the 5 seconds run out — two
+  // actions, because the values differ, each with its own
+  // daily cap, like Ring Toss's 8-a-day cap: 40 pops a day
+  // (400 max) and 4 bonuses a day (200 max), 600 max a day
+  // from Balloon Pop in all. The caps are per action, not a
+  // total-points cap, so Ring Toss never blocks Balloon Pop
+  // and neither blocks CPR later.
+  balloonPop: 10,
+  balloonBonus: 50,
 };
 
 const profileShape = z.object({
@@ -326,6 +343,46 @@ export async function awardPoints(
       return { ok: true as const, points: 0, already: true };
     }
   }
+  if (args.action === "ringToss") {
+    if (!day) throw new Error("awardPoints: ringToss requires the local day as `day`");
+    // 8 scored awards a day (Richard, 2026-12-05 — the same cap
+    // as the Happy Button, now 8 x 100 = 800 max a day): count
+    // today's rows on the server; a 9th rescue or mission bonus
+    // the same day pays 0 and inserts nothing, but the rescue
+    // still counts in the game.
+    const counted = await db.query(
+      `SELECT COUNT(*) AS n FROM points WHERE device_id = $1 AND tab = $2 AND action = 'ringToss' AND day = $3`,
+      [deviceId, args.tab, day]);
+    if (Number(counted.rows[0]?.n ?? 0) >= 8) {
+      return { ok: true as const, points: 0, already: true };
+    }
+  }
+  if (args.action === "balloonPop") {
+    if (!day) throw new Error("awardPoints: balloonPop requires the local day as `day`");
+    // 40 scored pops a day (Richard, 2026-12-05 — 40 x 10 =
+    // 400 max a day): count today's rows on the server; a 41st
+    // pop the same day pays 0 and inserts nothing, but the
+    // balloon still pops in the game.
+    const counted = await db.query(
+      `SELECT COUNT(*) AS n FROM points WHERE device_id = $1 AND tab = $2 AND action = 'balloonPop' AND day = $3`,
+      [deviceId, args.tab, day]);
+    if (Number(counted.rows[0]?.n ?? 0) >= 40) {
+      return { ok: true as const, points: 0, already: true };
+    }
+  }
+  if (args.action === "balloonBonus") {
+    if (!day) throw new Error("awardPoints: balloonBonus requires the local day as `day`");
+    // 4 scored screen bonuses a day (Richard, 2026-12-05 —
+    // 4 x 50 = 200 max a day): count today's rows on the
+    // server; a 5th finished screen the same day pays 0 and
+    // inserts nothing, but the screen still counts in the game.
+    const counted = await db.query(
+      `SELECT COUNT(*) AS n FROM points WHERE device_id = $1 AND tab = $2 AND action = 'balloonBonus' AND day = $3`,
+      [deviceId, args.tab, day]);
+    if (Number(counted.rows[0]?.n ?? 0) >= 4) {
+      return { ok: true as const, points: 0, already: true };
+    }
+  }
   if (args.action === "daySuccess" || args.action === "relapse") {
     if (!day) throw new Error("awardPoints: daySuccess/relapse require the local day as `day`");
     if (await exists(db, `SELECT 1 FROM points WHERE device_id = $1 AND tab = $2 AND action = $3 AND day = $4 LIMIT 1`, [deviceId, args.tab, args.action, day])) {
@@ -352,7 +409,9 @@ export async function awardPoints(
   // The checkin 4-a-day cap is count-based in exactly the same
   // way as happyMoment, and for the same reason has no unique
   // index. The happyMoment 8-a-day cap is count-based, not unique — it has
-  // no index to catch a race, so two calls in the same instant
+  // no index to catch a race, and neither do the ringToss 8-a-day,
+  // balloonPop 40-a-day, or balloonBonus 4-a-day caps, for the
+  // same reason — so two calls in the same instant
   // could both see a count under 8; the overshoot is bounded by
   // the number of in-flight calls and pays a few points at most,
   // and a true fix would need an advisory lock or serializable

@@ -5,7 +5,7 @@ export const categories = ["alcohol", "smoking", "gambling", "drugs", "codepende
 
 export const pointTabs = ["home", "alcohol", "smoking", "gambling", "drugs", "codependency", "food", "screens", "wellbeing", "longevity", "peace"] as const;
 
-export const pointActions = ["welcome", "touch", "field", "quitDate", "daySuccess", "relapse", "pause", "plan", "log", "screening", "slotLesson", "phoneFree", "checkin", "screenOff", "dailyCheckin", "quietMoment", "happyMoment", "myMuse", "share"] as const;
+export const pointActions = ["welcome", "touch", "field", "quitDate", "daySuccess", "relapse", "pause", "plan", "log", "screening", "slotLesson", "phoneFree", "checkin", "screenOff", "dailyCheckin", "quietMoment", "happyMoment", "myMuse", "share", "ringToss", "balloonPop", "balloonBonus"] as const;
 
 // deviceId: an anonymous UUID generated in the visitor's own browser on
 // first visit and stored in that browser's localStorage only. It is NOT
@@ -76,7 +76,15 @@ export const points = pgTable("points", {
   // happyMoment repeats up to 8 times a day and touch/field
   // repeat with day NULL, so a whole-table unique index would
   // break them; welcome's and myMuse's day is NULL, so each
-  // needs its own index.
+  // needs its own index. ringToss (Arcade Ring Toss, 2026-12-05):
+  // +100 per rescue and a flat +100 for finishing a mission /
+  // getting to the next level, up to 8 scored awards a day
+  // (800 max a day), like happyMoment. balloonPop / balloonBonus
+  // (Arcade Balloon Pop, 2026-12-05): +10 per balloon popped,
+  // up to 40 scored pops a day (400 max), and +50 for finishing
+  // a screen in time, up to 4 scored bonuses a day (200 max) —
+  // 600 max a day from Balloon Pop in all, count-based like
+  // happyMoment, so deliberately no unique index for either.
 }, (t) => [
   index("points_device_tab_idx").on(t.deviceId, t.tab),
   uniqueIndex("points_once_per_day_uidx").on(t.deviceId, t.tab, t.action, t.day)

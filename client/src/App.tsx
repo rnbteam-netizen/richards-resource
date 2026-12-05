@@ -10,6 +10,7 @@ import myLifeGardenCozyRoom from "./assets/my-life-garden-cozy-room.webp";
 import { shareApp, shareLinkOnly } from "./share";
 import { MY_MUSIC_COUNT, myMusicLabel, isMyMusicAudioFile, loadMyMusicSongs, loadMyMusicBlob, saveMyMusicSong, deleteMyMusicSong, type MyMusicSong } from "./my-music";
 import { searchApp, loadLastPlace, saveLastPlace, LAST_PLACE_LABELS } from "./search";
+import { ArcadePage } from "./ArcadePage";
 
 type Category = "alcohol" | "smoking" | "gambling" | "drugs" | "codependency";
 type Profile = ApiResponse<typeof api, "getState">["profiles"][number];
@@ -85,7 +86,7 @@ const CAT_LABEL: Record<Category, string> = {
 // including myMuse, whose award was removed 2026-11-29 (Richard):
 // no new My Muse points, but points already earned stay earned.
 type PointTab = "home" | "alcohol" | "smoking" | "gambling" | "drugs" | "codependency" | "food" | "screens" | "wellbeing" | "longevity" | "peace";
-type PointAction = "welcome" | "touch" | "field" | "quitDate" | "daySuccess" | "relapse" | "pause" | "plan" | "log" | "screening" | "slotLesson" | "phoneFree" | "checkin" | "screenOff" | "dailyCheckin" | "quietMoment" | "happyMoment" | "myMuse" | "share";
+type PointAction = "welcome" | "touch" | "field" | "quitDate" | "daySuccess" | "relapse" | "pause" | "plan" | "log" | "screening" | "slotLesson" | "phoneFree" | "checkin" | "screenOff" | "dailyCheckin" | "quietMoment" | "happyMoment" | "myMuse" | "share" | "ringToss" | "balloonPop" | "balloonBonus";
 type PointEvent = ApiResponse<typeof api, "getState">["pointEvents"][number];
 type DayMark = ApiResponse<typeof api, "getState">["dayMarks"][number];
 
@@ -123,6 +124,9 @@ const POINT_ACTION_LABEL: Record<PointAction, string> = {
   happyMoment: "Noticed a happy moment — Happy Button",
   myMuse: "Got your own Muse — your personal self-help assistant",
   share: "Shared Richard's Resource — helped someone else find it",
+  ringToss: "Saved someone in Ring Toss — Arcade",
+  balloonPop: "Popped a balloon in Balloon Pop — Arcade",
+  balloonBonus: "Finished a Balloon Pop screen in time — Arcade",
 };
 
 type PointsApi = {
@@ -134,7 +138,7 @@ type PointsApi = {
 };
 
 const PointsContext = createContext<PointsApi>({ award: () => {}, awardFields: () => {}, byTab: {}, total: 0, lastAward: null });
-const usePoints = () => useContext(PointsContext);
+export const usePoints = () => useContext(PointsContext);
 
 function signedPoints(n: number): string {
   return n > 0 ? `+${n}` : `${n}`;
@@ -142,7 +146,7 @@ function signedPoints(n: number): string {
 
 // The viewer's local calendar day as YYYY-MM-DD — quit dates and daily
 // marks are counted in the user's own days, not the server's.
-function localDay(d: Date = new Date()): string {
+export function localDay(d: Date = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
@@ -8027,6 +8031,12 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   // button as an addition to the Home screen, opening the Cozy
   // Room first inside view — no trophies yet, empty frames.
   const [cozyOpen, setCozyOpen] = useState(false);
+  // Arcade (Richard, 2026-12-05): a button just for fun — the
+  // app is kind of serious most of it, so the Arcade opens a
+  // little landing page with a choice of games (Ring Toss and
+  // Balloon Pop, kept separate), like the garden and the Cozy
+  // Room an overlay view from Home, not a new top tab.
+  const [arcadeOpen, setArcadeOpen] = useState(false);
   const today = localDay();
   const summaries = (Object.keys(CAT_LABEL) as Category[]).map((c) => {
     const p = profiles.find((x) => x.category === c);
@@ -8041,6 +8051,9 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   }
   if (gardenOpen) {
     return <LifeGardenPage onGoHome={() => { setGardenOpen(false); if (typeof window !== "undefined") window.scrollTo(0, 0); }} onGoTab={onGo} profiles={profiles} initialView={gardenInitialView} gazeboRequest={gardenGazeboRequest} onGazeboOpened={() => setGardenGazeboRequest(0)} />;
+  }
+  if (arcadeOpen) {
+    return <ArcadePage onGoHome={() => { setArcadeOpen(false); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />;
   }
   return (
     <div>
@@ -8110,6 +8123,25 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
           <p className="mt-2 text-lg font-bold leading-snug text-[#2e2117]">A quiet place, off to the side of the path — pinch the photo bigger, breathe, chill for a bit.</p>
           <p className="mt-1 leading-relaxed text-[#6f5a44]">Give myself a break — Chill in Gazebo for a bit. Then come back to the help, calmer, not giving up.</p>
           <p className="mt-3 text-sm font-bold uppercase tracking-widest text-[#9a5a90]">Tap to open The Gazebo →</p>
+        </button>
+      </div>
+      {/* The Arcade (Richard, 2026-12-05): just for fun — the app
+          is kind of serious most of it, so it gets a little landing
+          page with a choice of games, kept separate: Ring Toss —
+          someone is in the lake and needs a ring, you tap the lake
+          to toss it — and Balloon Pop — tap the balloons before
+          the 5 seconds run out. Same felt-card style as the
+          garden, Cozy Room and Gazebo, right after them. It is
+          not a new top tab. CPR is next, no button for it yet. */}
+      <div className="mb-5">
+        <button type="button" onClick={() => { setArcadeOpen(true); if (typeof window !== "undefined") window.scrollTo(0, 0); }} style={{ backgroundColor: "#dceef7", borderColor: "#4a90b8" }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-4 p-6 text-left">
+          <p className="flex items-center gap-3 font-display text-2xl font-black text-[#2e2117] sm:text-3xl">
+            <span aria-hidden="true">🎡</span>
+            The Arcade — just for fun
+          </p>
+          <p className="mt-2 text-lg font-bold leading-snug text-[#2e2117]">Ring Toss and Balloon Pop — two games, just for fun. Pick one when you get there.</p>
+          <p className="mt-1 leading-relaxed text-[#6f5a44]">Ring Toss: someone is in the lake and needs a ring — tap the lake, toss the ring, save them. Balloon Pop: tap the balloons to pop them all before the 5 seconds run out. Each game pays its own points.</p>
+          <p className="mt-3 text-sm font-bold uppercase tracking-widest text-[#4a90b8]">Tap to open The Arcade →</p>
         </button>
       </div>
       {/* The Happy Button (Richard, 2026-11-18, moved one step down
@@ -8332,6 +8364,8 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
               <li><strong>+10</strong> — on the Screens tab, for tapping “I turned my screen off.” It's on your word — self-assessment, and self-assessment is better than nothing.</li>
               <li><strong>+10</strong> — on the Peace of Mind tab, for tapping “I took a quiet moment.” Meditation or prayer, on your word — once per visit, counted once a day. The app can't check, and it won't try.</li>
               <li><strong>+10</strong> — on Home, for tapping the Happy Button when you notice you&apos;re happy — up to 8 a day (80 max). After that the button still works and the thermometer still fills, it just pays no more points that day.</li>
+              <li><strong>+100</strong> — in the Arcade, for every person you save in Ring Toss — and +100 more for finishing a mission and getting to the next level. Up to 8 a day (800 max); after that the game still works and people still get saved, it just pays no more points that day.</li>
+              <li><strong>+10</strong> — in the Arcade, for every balloon you pop in Balloon Pop — and +50 more for finishing a screen before the 5 seconds run out. If the time runs out first, you keep the points for the balloons you popped, but no +50 bonus. Up to 40 pops (400 max) and 4 bonuses (200 max) a day, 600 max in all; after that the game still works and balloons still pop, it just pays no more points that day.</li>
               <li><strong>+100</strong> — every time you share the app, for helping others find it. No limit — share as often as you like, each share pays 100.</li>
               <li><strong>−100</strong> — if you slip. A relapse is sadly a part of recovery for many people; log it honestly, hear us when we say <em>try again</em>, and notice — with all the points above, you're hopefully not starting at zero. Neither is your progress.</li>
             </ul>

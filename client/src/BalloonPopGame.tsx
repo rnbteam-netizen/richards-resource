@@ -1,0 +1,282 @@
+// Balloon Pop — the Arcade's second game (Richard, 2026-12-05).
+// Just for fun. Balloons float on the screen, you tap them to pop
+// them. Start with 5 balloons and 5 seconds; pop them all in
+// time and the next screen has more balloons — 8, then 12, then
+// 18, then 30, and screen 5 (30 balloons) is the last screen —
+// with the same 5 seconds every screen.
+// +10 points per balloon, and +50 more if you finish a screen
+// before the time runs out. If the time runs out first, you keep
+// the points for the balloons you did pop, but you do NOT get
+// the +50 bonus for that screen. Play again / start over after
+// a timeout, and after finishing a run. No hidden message under
+// the balloons — just for fun. No money, no ads, no account,
+// nothing to buy. Balloon Pop points are capped per action a day
+// (40 pops, 400 max, and 4 bonuses, 200 max — 600 max a day),
+// like Ring Toss — the server decides, so a pop after the cap
+// still pops the balloon, it just pays no more points that day.
+// 3D rule (Richard, 2026-12-05): balloons can be layered,
+// one in front of the other, offset — and a balloon hiding
+// behind another cannot be popped until the front one is
+// popped first. Only the visible part counts: a tap pops the
+// frontmost balloon at that point, never a hidden one. The
+// play area handles every tap itself (hitTap, in
+// balloonpop.ts), so a tap in the corner of a balloon's box,
+// outside the round balloon, pops nothing.
+import { useEffect, useRef, useState } from "react";
+import { usePoints, localDay } from "./App";
+import { sounds } from "./sound";
+import {
+  balloonPositions,
+  hitTap,
+  isScreenComplete,
+  isLastScreen,
+  isTimedOut,
+  popPoints,
+  screenBalloonCount,
+  timeLeftSeconds,
+  BALLOON_POP_BONUS_POINTS,
+  BALLOON_POP_POINTS,
+  BALLOON_POP_SCREEN_SECONDS,
+  type Balloon,
+} from "./balloonpop";
+
+function BalloonFigure({ balloon, popped }: { balloon: Balloon; popped: boolean }) {
+  if (popped) {
+    return (
+      <span className="flex h-16 w-14 items-center justify-center text-2xl font-black text-[var(--accent)]" aria-hidden="true">
+        💥
+      </span>
+    );
+  }
+  return (
+    <svg width="56" height="76" viewBox="0 0 56 76" role="img" aria-label="A balloon — tap to pop it">
+      {/* String, hanging below. */}
+      <path d="M28 62 Q24 68 28 74" stroke="#6f5a44" strokeWidth="2" fill="none" />
+      {/* The balloon itself, with a little shine. */}
+      <ellipse cx="28" cy="32" rx="24" ry="28" fill={balloon.color} stroke="#2e2117" strokeWidth="1.5" />
+      <ellipse cx="20" cy="22" rx="6" ry="9" fill="#ffffff" opacity="0.45" />
+      <path d="M24 60 L32 60 L28 66 Z" fill={balloon.color} stroke="#2e2117" strokeWidth="1" />
+    </svg>
+  );
+}
+
+export function BalloonPopGame({ onGoHome, onGoArcade }: { onGoHome: () => void; onGoArcade?: () => void }) {
+  const { award } = usePoints();
+  const today = localDay();
+  const [screen, setScreen] = useState(1);
+  const count = screenBalloonCount(screen);
+  const [balloons, setBalloons] = useState<Balloon[]>(() => balloonPositions(screenBalloonCount(1), 1));
+  const [popped, setPopped] = useState<Set<number>>(new Set());
+  const [secondsLeft, setSecondsLeft] = useState(BALLOON_POP_SCREEN_SECONDS);
+  const [phase, setPhase] = useState<"playing" | "screenDone" | "timedOut">("playing");
+  const [screenPoints, setScreenPoints] = useState(0);
+  const [totalPoints, setTotalPoints] = useState(0);
+  const [message, setMessage] = useState("Tap the balloons to pop them — pop them all before the time runs out!");
+  const startedAtRef = useRef(Date.now());
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+  const poppedRef = useRef(popped);
+  poppedRef.current = popped;
+  const countRef = useRef(count);
+  countRef.current = count;
+
+  // The clock: 5 seconds a screen, the same every screen.
+  useEffect(() => {
+    if (phase !== "playing") return;
+    const timer = window.setInterval(() => {
+      const elapsed = (Date.now() - startedAtRef.current) / 1000;
+      setSecondsLeft(timeLeftSeconds(elapsed));
+      if (isTimedOut(elapsed) && phaseRef.current === "playing") {
+        const done = isScreenComplete(poppedRef.current.size, countRef.current);
+        if (!done) {
+          setPhase("timedOut");
+          setMessage(
+            `Time's up — you popped ${poppedRef.current.size} of ${countRef.current} balloons. You keep those points, but no +50 bonus this screen. Play again?`,
+          );
+        }
+      }
+    }, 250);
+    return () => window.clearInterval(timer);
+  }, [phase, screen]);
+
+  const startScreen = (nextScreen: number) => {
+    const nextCount = screenBalloonCount(nextScreen);
+    setScreen(nextScreen);
+    setBalloons(balloonPositions(nextCount, nextScreen));
+    setPopped(new Set());
+    setSecondsLeft(BALLOON_POP_SCREEN_SECONDS);
+    setPhase("playing");
+    setScreenPoints(0);
+    startedAtRef.current = Date.now();
+    setMessage(
+      nextScreen === 1
+        ? "Tap the balloons to pop them — pop them all before the time runs out!"
+        : isLastScreen(nextScreen)
+          ? `Screen ${nextScreen} — ${nextCount} balloons this time, and still only 5 seconds. This is the last screen — good luck!`
+          : `Screen ${nextScreen} — ${nextCount} balloons this time, and still only 5 seconds. Good luck!`,
+    );
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
+  };
+
+  const startOver = () => {
+    setTotalPoints(0);
+    startScreen(1);
+  };
+
+  const pop = (id: number) => {
+    if (phase !== "playing") return;
+    if (popped.has(id)) return;
+    sounds.prepareAudio();
+    sounds.playHappySound("tap");
+    const next = new Set(popped);
+    next.add(id);
+    setPopped(next);
+    setScreenPoints((n) => n + BALLOON_POP_POINTS);
+    setTotalPoints((n) => n + BALLOON_POP_POINTS);
+    // +10 per balloon, up to 40 scored pops a day — the server
+    // decides, so a pop after the cap still pops the balloon.
+    award("home", "balloonPop", today);
+    if (isScreenComplete(next.size, count)) {
+      // Finished the screen in time: +50 bonus, up to 4 scored
+      // bonuses a day — the server decides, like the pops.
+      award("home", "balloonBonus", today);
+      sounds.playHappySound("bell");
+      setScreenPoints((n) => n + BALLOON_POP_BONUS_POINTS);
+      setTotalPoints((n) => n + BALLOON_POP_BONUS_POINTS);
+      setPhase("screenDone");
+      setMessage(
+        isLastScreen(screen)
+          ? `You popped them all — ${count} balloons, ${popPoints(count)} points, plus a ${BALLOON_POP_BONUS_POINTS}-point bonus for finishing the screen — and that's every screen!`
+          : `You popped them all — ${count} balloons, ${popPoints(count)} points, plus a ${BALLOON_POP_BONUS_POINTS}-point bonus for finishing the screen!`,
+      );
+    } else {
+      setMessage(`Pop! ${next.size} of ${count} popped — ${count - next.size} to go, and ${secondsLeft} seconds left.`);
+    }
+  };
+
+  // One tap handler for the whole play area, so the 3D rule
+  // is decided by hitTap (frontmost balloon at that point
+  // only), not by which rectangular button the browser
+  // happens to put on top. A tap on a hidden balloon's
+  // covered part pops the front balloon; a tap on its
+  // visible part pops it; a tap outside every balloon pops
+  // nothing.
+  const playAreaRef = useRef<HTMLDivElement>(null);
+  const handlePlayAreaTap = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (phase !== "playing") return;
+    const rect = playAreaRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return;
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    const id = hitTap(balloons, popped, x, y);
+    if (id !== null) pop(id);
+  };
+
+  const poppedCount = popped.size;
+
+  return (
+    <div>
+      <p className="mb-3 text-center font-display text-xl font-bold text-[var(--accent)]">The Arcade — just for fun</p>
+      <div className="felt-card rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--surface)] p-5" role="region" aria-label="Balloon Pop game">
+        <h2 className="font-display text-2xl font-black text-[#2e2117]">Balloon Pop — tap them all!</h2>
+        <p className="mt-2 leading-relaxed text-[var(--text)]">
+          Balloons float on the screen, and you tap them to pop them. You get 5 seconds a screen — the same
+          every screen. Pop them all in time and the next screen has even more balloons, with the same 5 seconds.
+          Balloons can be layered, one in front of the other — if one is hiding behind another, pop the front
+          one first, then the one behind it shows. Just for fun — no hidden message, nothing to buy.
+        </p>
+        <p className="mt-2 text-sm font-bold text-[var(--text)]" aria-live="polite">
+          Screen {screen} · {poppedCount} of {count} popped · {secondsLeft} seconds left · {totalPoints} points in this run
+        </p>
+        {/* Time bar — it shrinks as the 5 seconds run down. */}
+        <div className="mt-3 h-3 w-full overflow-hidden rounded-full border border-[var(--border)] bg-[var(--surface-warm)]" role="progressbar" aria-valuenow={secondsLeft} aria-valuemin={0} aria-valuemax={BALLOON_POP_SCREEN_SECONDS} aria-label="Time left on this screen">
+          <div className="h-full bg-[var(--accent)] transition-[width] duration-200" style={{ width: `${(secondsLeft / BALLOON_POP_SCREEN_SECONDS) * 100}%` }} />
+        </div>
+
+        {/* The play area — a warm sunrise sky, balloons floating on it.
+            One tap handler for the whole area (see handlePlayAreaTap):
+            the balloons themselves do not take taps, so a tap is
+            judged by the frontmost balloon at that point, never by
+            a hidden balloon underneath. */}
+        <div
+          ref={playAreaRef}
+          onClick={handlePlayAreaTap}
+          className="relative mt-4 w-full cursor-pointer overflow-hidden rounded-[var(--radius)] border-2 border-[#e8b64c]"
+          style={{
+            minHeight: "340px",
+            touchAction: "manipulation",
+            userSelect: "none",
+            background: "linear-gradient(180deg, #fde9c8 0%, #fbe3ee 55%, #dceef7 100%)",
+          }}
+          role="group"
+          aria-label="Balloons to pop — tap a balloon. If one is hiding behind another, pop the front one first."
+        >
+          {balloons.map((b) => (
+            <div
+              key={b.id}
+              aria-hidden="true"
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
+              style={{ left: `${b.x}%`, top: `${b.y}%`, zIndex: b.z }}
+            >
+              <BalloonFigure balloon={b} popped={popped.has(b.id)} />
+            </div>
+          ))}
+          {phase === "playing" && poppedCount === 0 && (
+            <p className="pointer-events-none absolute inset-x-0 top-3 text-center text-sm font-bold text-[#6f5a44]">Tap a balloon to pop it!</p>
+          )}
+        </div>
+
+        <p className="mt-3 min-h-[2.6em] text-center font-bold leading-snug text-[var(--text)]" aria-live="polite">{message}</p>
+
+        {phase === "screenDone" && (
+          <div className="mt-4 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--leaf-soft)] p-4 text-center" role="status">
+            <p className="font-display text-xl font-black text-[#2e2117]">{isLastScreen(screen) ? "You finished all the screens!" : `Screen ${screen} done!`}</p>
+            <p className="mt-1 leading-relaxed text-[var(--text)]">
+              You popped all {count} balloons — {screenPoints} points for this screen ({popPoints(count)} for the
+              balloons, plus a {BALLOON_POP_BONUS_POINTS}-point bonus for finishing in time).
+              {isLastScreen(screen)
+                ? " That's all five screens — 5, 8, 12, 18, and 30 balloons, all popped in time. Well done!"
+                : ` Next screen: ${screenBalloonCount(screen + 1)} balloons, still 5 seconds.`}
+            </p>
+            {!isLastScreen(screen) && (
+              <button type="button" onClick={() => startScreen(screen + 1)} className="felt-btn mt-3 min-h-12 w-full rounded-[var(--radius)] bg-[var(--accent)] px-4 font-bold text-white">
+                Next screen — {screenBalloonCount(screen + 1)} balloons →
+              </button>
+            )}
+            <button type="button" onClick={startOver} className="mt-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-semibold text-[var(--text)]">
+              Play again — start over at screen 1
+            </button>
+          </div>
+        )}
+        {phase === "timedOut" && (
+          <div className="mt-4 rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--amber-soft)] p-4 text-center" role="status">
+            <p className="font-display text-xl font-black text-[#2e2117]">Time&apos;s up!</p>
+            <p className="mt-1 leading-relaxed text-[var(--text)]">
+              You popped {poppedCount} of {count} balloons — you keep those {popPoints(poppedCount)} points, but
+              no +50 bonus this screen, because the time ran out first. That&apos;s the rule, and it&apos;s fair.
+            </p>
+            <button type="button" onClick={() => startScreen(screen)} className="felt-btn mt-3 min-h-12 w-full rounded-[var(--radius)] bg-[var(--accent)] px-4 font-bold text-white">
+              Try screen {screen} again
+            </button>
+            <button type="button" onClick={startOver} className="mt-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-semibold text-[var(--text)]">
+              Play again — start over at screen 1
+            </button>
+          </div>
+        )}
+        {onGoArcade && (
+          <button type="button" onClick={() => { onGoArcade(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} className="mt-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-semibold text-[var(--text)]">
+            ← Back to The Arcade
+          </button>
+        )}
+        <button type="button" onClick={() => { onGoHome(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} className="mt-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-semibold text-[var(--text)]">
+          ← Back to Home
+        </button>
+        <p className="mt-3 text-center text-sm text-[var(--dim)]">
+          Just for fun — no money, no ads, nothing to buy. Each balloon is +10 points, and finishing a screen
+          pays a bonus of +50 — up to 40 scored pops (400 max) and 4 scored bonuses (200 max) a day, 600 max in all.
+          Screen 1 pays 100 in all: 5 balloons, 50 points, plus the 50 bonus.
+        </p>
+      </div>
+    </div>
+  );
+}

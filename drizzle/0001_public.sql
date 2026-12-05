@@ -29,7 +29,7 @@ CREATE TABLE IF NOT EXISTS points (
   id BIGSERIAL PRIMARY KEY,
   device_id TEXT NOT NULL,
   tab TEXT NOT NULL CHECK (tab IN ('home','alcohol','smoking','gambling','drugs','codependency','food','screens','wellbeing','longevity','peace')),
-  action TEXT NOT NULL CHECK (action IN ('welcome','touch','field','quitDate','daySuccess','relapse','pause','plan','log','screening','slotLesson','phoneFree','checkin','screenOff','dailyCheckin','quietMoment','happyMoment','myMuse','share')),
+  action TEXT NOT NULL CHECK (action IN ('welcome','touch','field','quitDate','daySuccess','relapse','pause','plan','log','screening','slotLesson','phoneFree','checkin','screenOff','dailyCheckin','quietMoment','happyMoment','myMuse','share','ringToss','balloonPop','balloonBonus')),
   points INTEGER NOT NULL,
   day TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -59,19 +59,25 @@ CREATE INDEX IF NOT EXISTS logs_device_category_idx ON logs (device_id, category
 -- added, extend the single list below (and pointActions/pointTabs
 -- in server/src/schema.ts, which must match it exactly —
 -- tests/migration-check.test.mjs pins this).
--- Full action list (19): welcome, touch, field, quitDate,
+-- Full action list (22): welcome, touch, field, quitDate,
 -- daySuccess, relapse, pause, plan, log, screening, slotLesson,
 -- phoneFree, checkin, screenOff, dailyCheckin, quietMoment,
--- happyMoment, myMuse, share (dailyCheckin 2026-11-11, quietMoment
+-- happyMoment, myMuse, share, ringToss, balloonPop, balloonBonus
+-- (dailyCheckin 2026-11-11, quietMoment
 -- 2026-11-12, happyMoment 2026-11-18, +10, up to 8 scored pushes
 -- per local day, 80 max a day; myMuse 2026-11-21, +100, once ever
 -- per device, for getting your own AI; share 2026-11-28, +100, NO
 -- LIMIT, every successful share pays again — no unique index for
--- share, on purpose). Full tab list (11): home,
+-- share, on purpose; balloonPop / balloonBonus 2026-12-05, +10 per
+-- balloon, up to 40 scored pops a day, 400 max, and +50 for
+-- finishing a screen in time, up to 4 scored bonuses a day,
+-- 200 max — 600 max a day from Balloon Pop in all, count-based
+-- like happyMoment, so deliberately no unique index for either).
+-- Full tab list (11): home,
 -- alcohol, smoking, gambling, drugs, codependency, food, screens,
 -- wellbeing, longevity, peace.
 ALTER TABLE points DROP CONSTRAINT IF EXISTS points_action_check;
-ALTER TABLE points ADD CONSTRAINT points_action_check CHECK (action IN ('welcome','touch','field','quitDate','daySuccess','relapse','pause','plan','log','screening','slotLesson','phoneFree','checkin','screenOff','dailyCheckin','quietMoment','happyMoment','myMuse','share'));
+ALTER TABLE points ADD CONSTRAINT points_action_check CHECK (action IN ('welcome','touch','field','quitDate','daySuccess','relapse','pause','plan','log','screening','slotLesson','phoneFree','checkin','screenOff','dailyCheckin','quietMoment','happyMoment','myMuse','share','ringToss','balloonPop','balloonBonus'));
 ALTER TABLE points DROP CONSTRAINT IF EXISTS points_tab_check;
 ALTER TABLE points ADD CONSTRAINT points_tab_check CHECK (tab IN ('home','alcohol','smoking','gambling','drugs','codependency','food','screens','wellbeing','longevity','peace'));
 -- Atomic once-a-day awards (001 security fix, 2026-11-19): the

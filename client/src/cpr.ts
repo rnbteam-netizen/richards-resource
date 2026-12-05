@@ -19,6 +19,12 @@ export const CPR_POINTS = 500;
 export const CPR_DURATION_SECONDS = 30;
 export const CPR_RATE_MIN_PER_MINUTE = 100;
 export const CPR_RATE_MAX_PER_MINUTE = 120;
+/** The relaxed game range for the hum / gonk, 90 to 130
+ *  a minute — the guidelines above stay 100 to 120, and
+ *  are not changed here (Richard, 2026-12-05: any CPR is
+ *  better than none, we want folks to succeed). */
+export const CPR_GAME_RATE_MIN_PER_MINUTE = 90;
+export const CPR_GAME_RATE_MAX_PER_MINUTE = 130;
 export const CPR_DEPTH_MIN_INCHES = 2;
 export const CPR_DEPTH_MAX_INCHES = 2.4;
 /** Daily cap, per game, like Ring Toss / Balloon Pop: the
@@ -32,9 +38,15 @@ export const CPR_DEPTH_MAX_INCHES = 2.4;
 export const CPR_DAILY_CAP_WINS = 2;
 
 /** One compression a minute is 600 ms apart; 120 a minute
- *  is 500 ms apart. A tap in that window is on pace. */
+ *  is 500 ms apart. Those are the guideline intervals.
+ *  The game itself hums over a relaxed range, 90 to 130
+ *  a minute: 90 a minute is about 667 ms apart, 130 a
+ *  minute about 462 ms apart. A tap in that wider window
+ *  hums; only a tap outside it gonks. */
 export const CPR_INTERVAL_MIN_MS = 500;
 export const CPR_INTERVAL_MAX_MS = 600;
+export const CPR_GAME_INTERVAL_MIN_MS = 462;
+export const CPR_GAME_INTERVAL_MAX_MS = 667;
 
 export type CprHandOption = {
   id: "center" | "stomach" | "side";
@@ -91,8 +103,11 @@ export function ratePerMinute(intervalMs: number): number {
 export type CprPace = "right" | "tooSlow" | "tooFast";
 
 export function classifyPace(intervalMs: number): CprPace {
-  if (intervalMs < CPR_INTERVAL_MIN_MS) return "tooFast";
-  if (intervalMs > CPR_INTERVAL_MAX_MS) return "tooSlow";
+  // The game range, relaxed to 90 to 130 a minute — the
+  // guidelines stay 100 to 120, and classifyPace is the
+  // hum / gonk call, not the guideline.
+  if (intervalMs < CPR_GAME_INTERVAL_MIN_MS) return "tooFast";
+  if (intervalMs > CPR_GAME_INTERVAL_MAX_MS) return "tooSlow";
   return "right";
 }
 
@@ -124,10 +139,13 @@ export function isCompressionRight(input: { intervalMs: number; durationMs?: num
 }
 
 /** Winning: 30 seconds of steady, correct compressions.
- *  At 100 to 120 a minute, 30 seconds is 50 to 60 taps —
- *  so a win needs at least 40 correct taps, and at least
- *  70% of the taps correct. A few gonk taps do not ruin
- *  the run, and a run of mostly gonks does not win. */
+ *  At the relaxed game range, 90 to 130 a minute, 30
+ *  seconds is 45 to 65 taps — so a win still needs at
+ *  least 40 correct taps, and at least 70% of the taps
+ *  correct. The win rule is unchanged; the relaxed range
+ *  just means more taps count as correct, so more runs
+ *  win. A few gonk taps do not ruin the run, and a run
+ *  of mostly gonks does not win. */
 export const CPR_WIN_MIN_CORRECT = 40;
 export const CPR_WIN_MIN_ACCURACY = 0.7;
 

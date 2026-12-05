@@ -20,6 +20,10 @@ import {
   CPR_POINTS,
   CPR_DURATION_SECONDS,
   CPR_DAILY_CAP_WINS,
+  CPR_GAME_RATE_MIN_PER_MINUTE,
+  CPR_GAME_RATE_MAX_PER_MINUTE,
+  CPR_RATE_MIN_PER_MINUTE,
+  CPR_RATE_MAX_PER_MINUTE,
   CPR_HAND_OPTIONS,
   classifyPace,
   didWinCpr,
@@ -91,6 +95,27 @@ test("The hand choice: three positions, only the centre one is right, wrong does
   assert.ok(gameJsx.includes("Tries so far"), "wrong picks must be counted so the player can see them");
 });
 
+test("Each hand choice has a picture — a diagram of the hands, arms, elbows and shoulders, not just text", () => {
+  // HandFigure is defined before CprGame in the file, so
+  // this checks the whole file, not just the game JSX.
+  // No photo from the web — a drawn diagram, made here.
+  assert.ok(game.includes("function HandFigure"), "there must be a hand-position picture component");
+  assert.ok(game.includes("<HandFigure option={option} />"), "each of the three hand choices must render its own picture");
+  assert.ok(game.includes('option.id === "center"'), "the picture must draw the centre-of-the-chest position");
+  assert.ok(game.includes('option.id === "stomach"'), "the picture must draw the hands-on-the-stomach position");
+  assert.ok(game.includes("<svg"), "the pictures must be drawn diagrams");
+  assert.ok(game.includes("polyline"), "the pictures must draw the arms, shoulder to hand");
+  assert.ok(game.toLowerCase().includes("elbow"), "the pictures must show the elbows — locked for the right position, bent for the wrong ones");
+  assert.ok(game.toLowerCase().includes("shoulder"), "the pictures must show the shoulders");
+  assert.ok(game.includes("Fingers laced"), "the right picture must show the fingers laced and off the chest");
+  // The pictures themselves must not come from a photo URL
+  // on the web — the links in the instructions are fine,
+  // so this only checks the picture component.
+  const figureAt = game.indexOf("function HandFigure");
+  const figure = game.slice(figureAt, game.indexOf("export function CprGame", figureAt));
+  assert.ok(!figure.includes("http"), "the pictures must not come from a photo URL on the web");
+});
+
 test("A bell rings on the right hand, then the compressions start", () => {
   assert.ok(gameJsx.includes('sounds.playHappySound("bell")'), "the game must ring a bell when the right hand is picked");
   // The bell is in pickHand, on the correct branch, before
@@ -101,13 +126,23 @@ test("A bell rings on the right hand, then the compressions start", () => {
   assert.ok(gameJsx.includes("Now start the compressions"), "the message after the right hand must say to start compressions");
 });
 
-test("Compressions: 30 seconds, 100 to 120 a minute, 2 to 2.4 inches, hum right and gonk wrong", () => {
+test("Compressions: 30 seconds, guidelines 100 to 120 a minute, game hum relaxed to 90 to 130, 2 to 2.4 inches, hum right and gonk wrong", () => {
   assert.equal(CPR_DURATION_SECONDS, 30, "the exercise must last 30 seconds");
+  // The guidelines do not change: 100 to 120 a minute.
+  assert.equal(CPR_RATE_MIN_PER_MINUTE, 100, "the guidelines must stay 100 a minute");
+  assert.equal(CPR_RATE_MAX_PER_MINUTE, 120, "the guidelines must stay 120 a minute");
   assert.equal(ratePerMinute(600), 100, "600 ms apart must be 100 a minute");
   assert.equal(ratePerMinute(500), 120, "500 ms apart must be 120 a minute");
+  // The game range is relaxed to 90 to 130 a minute, for
+  // the hum / gonk — any CPR is better than none, and we
+  // want folks to succeed.
+  assert.equal(CPR_GAME_RATE_MIN_PER_MINUTE, 90, "the game hum range must start at 90 a minute");
+  assert.equal(CPR_GAME_RATE_MAX_PER_MINUTE, 130, "the game hum range must go to 130 a minute");
   assert.equal(classifyPace(550), "right", "550 ms apart must be right — 100 to 120 a minute");
-  assert.equal(classifyPace(700), "tooSlow", "700 ms apart must be too slow");
-  assert.equal(classifyPace(400), "tooFast", "400 ms apart must be too fast");
+  assert.equal(classifyPace(650), "right", "650 ms apart must be right — about 92 a minute, inside the relaxed 90 to 130");
+  assert.equal(classifyPace(480), "right", "480 ms apart must be right — about 125 a minute, inside the relaxed 90 to 130");
+  assert.equal(classifyPace(700), "tooSlow", "700 ms apart must be too slow — about 86 a minute, below 90");
+  assert.equal(classifyPace(400), "tooFast", "400 ms apart must be too fast — about 150 a minute, above 130");
   assert.ok(isDepthRight(2.2), "2.2 inches must be in the green zone");
   assert.ok(!isDepthRight(1.2), "1.2 inches must be too shallow");
   assert.ok(!isDepthRight(2.8), "2.8 inches must be too deep");
@@ -139,6 +174,23 @@ test("Winning: 30 seconds right wins, +500 points, with its own daily cap", () =
   assert.ok(gameJsx.includes('award("home", "cpr", today)'), "a CPR win must award the cpr action");
   assert.ok(gameJsx.includes("You did it — you win!"), "a win must say you win");
   assert.ok(gameJsx.includes("Try the 30 seconds again"), "a run that does not win must offer another try");
+});
+
+test("The end of the 30 seconds tells them how many compressions they did — on the win screen and the try-again screen", () => {
+  // The win panel, in the JSX.
+  const wonAt = gameJsx.indexOf('phase === "won"');
+  const wonPanel = gameJsx.slice(wonAt, gameJsx.indexOf('phase === "notYet"', wonAt));
+  assert.ok(wonPanel.includes("you did {taps} compressions in 30 seconds"), "the win screen must say how many compressions they did in 30 seconds");
+  assert.ok(wonPanel.includes("{correctTaps} of them right"), "the win screen must still say how many of them were right");
+  // The try-again panel, in the JSX.
+  const notYetAt = gameJsx.indexOf('phase === "notYet"');
+  const notYetPanel = gameJsx.slice(notYetAt);
+  assert.ok(notYetPanel.includes("You did {taps} compressions in 30 seconds"), "the try-again screen must say how many compressions they did in 30 seconds");
+  // The end-of-round messages, in the timer, say it too.
+  assert.ok(gameJsx.includes("You did ${total} compressions in 30 seconds"), "the end-of-round message must say how many compressions they did in 30 seconds");
+  // The guidelines in the game text are unchanged.
+  assert.ok(gameJsx.includes("100 to 120 a minute"), "the game text must still give the 100 to 120 a minute guideline");
+  assert.ok(gameJsx.includes("100 to 120 compressions a minute"), "the instructions must still give the 100 to 120 guideline");
 });
 
 test("CPR instructions: tap to expand, in the CPR box, with the steps, the breathing-tube note, the fire-department blurb, and both links", () => {

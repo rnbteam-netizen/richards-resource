@@ -49,10 +49,15 @@ import {
 type Phase = "call911" | "hands" | "compressions" | "won" | "notYet";
 
 function HandFigure({ option }: { option: (typeof CPR_HAND_OPTIONS)[number] }) {
-  // A simple diagram of a chest with hands on it — the
-  // position is what differs, not a photo. Correct: hands
-  // stacked in the centre of the chest. Stomach: hands low,
-  // on the belly. Side: hands next to each other, spread.
+  // A picture of the hand position — not just words. The
+  // picture shows the hands, the arms, the elbows and the
+  // shoulders, so you can see the position, not just read
+  // it (Richard, 2026-12-05). Correct: arms straight down
+  // from the shoulders, elbows locked, both hands stacked
+  // in the centre of the chest, fingers laced and off the
+  // chest. Stomach: arms bent down to hands low on the
+  // belly. Side: arms bent out to hands side by side,
+  // fingers spread, elbows bent, shoulders back.
   const hands =
     option.id === "center"
       ? [
@@ -68,6 +73,24 @@ function HandFigure({ option }: { option: (typeof CPR_HAND_OPTIONS)[number] }) {
             { x: 38, y: 52, w: 22, h: 12, rotate: -12 },
             { x: 62, y: 52, w: 22, h: 12, rotate: 12 },
           ];
+  // Arms, shoulder to hand — straight and locked for the
+  // right position, bent for the two wrong ones. The elbow
+  // is the middle point of each bent arm.
+  const arms =
+    option.id === "center"
+      ? [
+          { points: "35,44 47,52", elbow: null as { x: number; y: number } | null },
+          { points: "65,44 53,52", elbow: null as { x: number; y: number } | null },
+        ]
+      : option.id === "stomach"
+        ? [
+            { points: "35,44 42,62 50,82", elbow: { x: 42, y: 62 } },
+            { points: "65,44 58,62 50,82", elbow: { x: 58, y: 62 } },
+          ]
+        : [
+            { points: "35,44 30,48 38,52", elbow: { x: 30, y: 48 } },
+            { points: "65,44 70,48 62,52", elbow: { x: 70, y: 48 } },
+          ];
   return (
     <svg width="120" height="110" viewBox="0 0 100 110" role="img" aria-label={option.label}>
       {/* Head and shoulders. */}
@@ -75,6 +98,18 @@ function HandFigure({ option }: { option: (typeof CPR_HAND_OPTIONS)[number] }) {
       <path d="M28 110 L28 52 Q50 38 72 52 L72 110 Z" fill="#dceef7" stroke="#2e2117" strokeWidth="1.5" />
       {/* Centre of the chest, where the hands belong. */}
       <circle cx="50" cy="52" r="4" fill="#c0392b" />
+      {/* Arms — shoulder to hand, with the elbow marked
+          where the arm bends. Straight for the right
+          position, elbows locked, shoulders over the hands. */}
+      {arms.map((arm, i) => (
+        <g key={i}>
+          <polyline points={arm.points} fill="none" stroke="#e8b98a" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
+          {arm.elbow && <circle cx={arm.elbow.x} cy={arm.elbow.y} r="3.5" fill="#c0392b" />}
+        </g>
+      ))}
+      {/* Shoulders, where the arms start. */}
+      <circle cx="35" cy="44" r="4" fill="#e8b98a" stroke="#2e2117" strokeWidth="1" />
+      <circle cx="65" cy="44" r="4" fill="#e8b98a" stroke="#2e2117" strokeWidth="1" />
       {hands.map((h, i) => (
         <rect
           key={i}
@@ -89,6 +124,15 @@ function HandFigure({ option }: { option: (typeof CPR_HAND_OPTIONS)[number] }) {
           transform={`rotate(${h.rotate} ${h.x} ${h.y})`}
         />
       ))}
+      {/* Fingers laced and off the chest, on the right
+          position — short lines across the top hand. */}
+      {option.id === "center" && (
+        <g stroke="#2e2117" strokeWidth="1">
+          <line x1="44" y1="47" x2="44" y2="57" />
+          <line x1="50" y1="47" x2="50" y2="57" />
+          <line x1="56" y1="47" x2="56" y2="57" />
+        </g>
+      )}
     </svg>
   );
 }
@@ -155,11 +199,11 @@ export function CprGame({ onGoHome, onGoArcade }: { onGoHome: () => void; onGoAr
           sounds.playHappySound("bell");
           setWonPoints(CPR_POINTS);
           setPhase("won");
-          setMessage(`You did it — 30 seconds of steady compressions, ${correct} of ${total} right. +${CPR_POINTS} points.`);
+          setMessage(`You did it — 30 seconds of steady compressions. You did ${total} compressions in 30 seconds, ${correct} of them right. +${CPR_POINTS} points.`);
         } else {
           setPhase("notYet");
           setMessage(
-            `30 seconds up — ${correct} of ${total} compressions right. You need ${CPR_WIN_MIN_CORRECT} right, and ${Math.round(CPR_WIN_MIN_ACCURACY * 100)}% right, to win. Try again?`,
+            `30 seconds up — you did ${total} compressions in 30 seconds, ${correct} of them right. You need ${CPR_WIN_MIN_CORRECT} right, and ${Math.round(CPR_WIN_MIN_ACCURACY * 100)}% right, to win. Try again?`,
           );
         }
       }
@@ -356,7 +400,7 @@ export function CprGame({ onGoHome, onGoArcade }: { onGoHome: () => void; onGoAr
           <div className="mt-4 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--leaf-soft)] p-4 text-center" role="status">
             <p className="font-display text-xl font-black text-[#2e2117]">You did it — you win!</p>
             <p className="mt-1 leading-relaxed text-[var(--text)]">
-              30 seconds of steady compressions — {correctTaps} of {taps} right — and +{wonPoints} points for finishing CPR.
+              30 seconds of steady compressions — you did {taps} compressions in 30 seconds, {correctTaps} of them right — and +{wonPoints} points for finishing CPR.
             </p>
             <button type="button" onClick={startOver} className="felt-btn mt-3 min-h-12 w-full rounded-[var(--radius)] bg-[var(--accent)] px-4 font-bold text-white">
               Play again — start over at Call 911
@@ -367,7 +411,7 @@ export function CprGame({ onGoHome, onGoArcade }: { onGoHome: () => void; onGoAr
           <div className="mt-4 rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--amber-soft)] p-4 text-center" role="status">
             <p className="font-display text-xl font-black text-[#2e2117]">Not quite this time</p>
             <p className="mt-1 leading-relaxed text-[var(--text)]">
-              {correctTaps} of {taps} compressions right. You need {CPR_WIN_MIN_CORRECT} right, and {Math.round(CPR_WIN_MIN_ACCURACY * 100)}% right, to win. The hum means you are right — the gonk means too slow or too fast.
+              You did {taps} compressions in 30 seconds, {correctTaps} of them right. You need {CPR_WIN_MIN_CORRECT} right, and {Math.round(CPR_WIN_MIN_ACCURACY * 100)}% right, to win. The hum means you are right — the gonk means too slow or too fast.
             </p>
             <button type="button" onClick={startCompressions} className="felt-btn mt-3 min-h-12 w-full rounded-[var(--radius)] bg-[var(--accent)] px-4 font-bold text-white">
               Try the 30 seconds again

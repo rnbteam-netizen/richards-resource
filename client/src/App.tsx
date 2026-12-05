@@ -4834,10 +4834,17 @@ function CheckInCard({ pointEvents, focusRequest, returnLabel, onBack }: { point
 // there is no account — and defaults to it on return, with a
 // "Welcome back" banner. The My RR card that used to show this
 // on Home was deleted 2026-11-23; the returning itself stays.
-function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSpiritGuide, onOpenMuse }: { onGo: (t: TabId) => void; onOpenSiteMap?: () => void; onOpenCozyRoom?: () => void; onOpenGazebo?: () => void; onOpenSpiritGuide?: () => void; onOpenMuse?: () => void }) {
+function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSpiritGuide, onOpenMuse, onOpenArcade }: { onGo: (t: TabId) => void; onOpenSiteMap?: () => void; onOpenCozyRoom?: () => void; onOpenGazebo?: () => void; onOpenSpiritGuide?: () => void; onOpenMuse?: () => void; onOpenArcade?: () => void }) {
   const [query, setQuery] = useState("");
   const results = searchApp(query);
-  const open = (r: { tab: TabId; openSiteMap?: boolean; openCozyRoom?: boolean; openGazebo?: boolean; openSpiritGuide?: boolean; openMuse?: boolean }) => {
+  const open = (r: { tab: TabId; openSiteMap?: boolean; openCozyRoom?: boolean; openGazebo?: boolean; openSpiritGuide?: boolean; openMuse?: boolean; openArcade?: boolean }) => {
+    // The Arcade is not a tab: its result opens the Arcade
+    // landing page on Home, with the choice of games.
+    if (r.openArcade && onOpenArcade) {
+      onOpenArcade();
+      setQuery("");
+      return;
+    }
     // Muse is not a tab: its result opens Home and scrolls
     // to the Muse card in the "The tabs" list on Home.
     if (r.openMuse && onOpenMuse) {
@@ -4893,13 +4900,12 @@ function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSp
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Try “quit date”, “breathing”, “988”…"
         aria-label="Search the app"
         className="mt-2 min-h-14 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-white px-4 text-lg text-[var(--text)]"
       />
       <p className="mt-2 text-sm text-[var(--dim)]">Search stays on your phone — nothing you type is sent anywhere.</p>
       {query.trim() !== "" && results.length === 0 && (
-        <p className="mt-3 text-sm font-semibold text-[var(--text)]">Nothing found for “{query.trim()}” — try another word, like “breathing” or “points”.</p>
+        <p className="mt-3 text-sm font-semibold text-[var(--text)]">Nothing found for “{query.trim()}” — try another word.</p>
       )}
       {results.length > 0 && (
         <ul className="mt-3 space-y-2">
@@ -4908,7 +4914,7 @@ function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSp
               <button type="button" onClick={() => open(r)} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--amber-soft)] p-3 text-left">
                 <span className="block font-bold text-[var(--text)]">{r.title}</span>
                 <span className="mt-0.5 block text-sm leading-relaxed text-[var(--dim)]">{r.snippet}</span>
-                <span className="mt-1 block text-xs font-bold uppercase tracking-widest text-[var(--accent)]">{r.openMuse ? "Muse →" : r.openGazebo ? "Gazebo →" : r.openCozyRoom ? "Cozy Room →" : r.openSpiritGuide ? "Garden →" : r.openSiteMap ? "Trail map →" : `${LAST_PLACE_LABELS[r.tab]} tab →`}</span>
+                <span className="mt-1 block text-xs font-bold uppercase tracking-widest text-[var(--accent)]">{r.openArcade ? "Arcade →" : r.openMuse ? "Muse →" : r.openGazebo ? "Gazebo →" : r.openCozyRoom ? "Cozy Room →" : r.openSpiritGuide ? "Garden →" : r.openSiteMap ? "Trail map →" : `${LAST_PLACE_LABELS[r.tab]} tab →`}</span>
               </button>
             </li>
           ))}
@@ -7978,7 +7984,7 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
   );
 }
 
-function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest }: {
+function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest, arcadeRequest, onArcadeClose }: {
   profiles: Profile[];
   logs: LogEntry[];
   pointEvents: PointEvent[];
@@ -7997,6 +8003,15 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   // and a visitor coming from another tab should land on it,
   // not hunt for it.
   museRequest?: number;
+  // Opened from search (Richard, 2026-12-05): which request
+  // to open the Arcade for — the Arcade is a Home overlay,
+  // like the garden, so a search result from another tab
+  // must open it, not just land on Home.
+  arcadeRequest?: number;
+  // Closing the Arcade from the top button (Richard,
+  // 2026-12-05): the top Arcade button lights up while the
+  // Arcade is open, so leaving it must un-light it again.
+  onArcadeClose?: () => void;
 }) {
   const { byTab, total } = usePoints();
   // Opened from the top "Muse" button: scroll the Muse card
@@ -8037,6 +8052,14 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   // Balloon Pop, kept separate), like the garden and the Cozy
   // Room an overlay view from Home, not a new top tab.
   const [arcadeOpen, setArcadeOpen] = useState(false);
+  // Opened from search (Richard, 2026-12-05): open the Arcade,
+  // once per request — same pattern as the Muse card above.
+  const lastArcadeRequestRef = useRef(0);
+  useEffect(() => {
+    if (!arcadeRequest || arcadeRequest === lastArcadeRequestRef.current) return;
+    lastArcadeRequestRef.current = arcadeRequest;
+    setArcadeOpen(true);
+  }, [arcadeRequest]);
   const today = localDay();
   const summaries = (Object.keys(CAT_LABEL) as Category[]).map((c) => {
     const p = profiles.find((x) => x.category === c);
@@ -8053,7 +8076,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
     return <LifeGardenPage onGoHome={() => { setGardenOpen(false); if (typeof window !== "undefined") window.scrollTo(0, 0); }} onGoTab={onGo} profiles={profiles} initialView={gardenInitialView} gazeboRequest={gardenGazeboRequest} onGazeboOpened={() => setGardenGazeboRequest(0)} />;
   }
   if (arcadeOpen) {
-    return <ArcadePage onGoHome={() => { setArcadeOpen(false); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />;
+    return <ArcadePage onGoHome={() => { setArcadeOpen(false); onArcadeClose?.(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />;
   }
   return (
     <div>
@@ -8132,7 +8155,9 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
           to toss it — and Balloon Pop — tap the balloons before
           the 5 seconds run out. Same felt-card style as the
           garden, Cozy Room and Gazebo, right after them. It is
-          not a new top tab. CPR is next, no button for it yet. */}
+          not a new top tab — but there is a top Arcade button
+          too, last in the nav after Muse, same openArcade.
+          CPR is next, no button for it yet. */}
       <div className="mb-5">
         <button type="button" onClick={() => { setArcadeOpen(true); if (typeof window !== "undefined") window.scrollTo(0, 0); }} style={{ backgroundColor: "#dceef7", borderColor: "#4a90b8" }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-4 p-6 text-left">
           <p className="flex items-center gap-3 font-display text-2xl font-black text-[#2e2117] sm:text-3xl">
@@ -8561,6 +8586,7 @@ export function App() {
     setGazeboNavActive(false);
     setCheckinNavActive(false);
     setMuseNavActive(false);
+    setArcadeNavActive(false);
     setSiteMapRequest((n) => n + 1);
     setShowTerms(false);
     setSurfCategory(null);
@@ -8601,6 +8627,7 @@ export function App() {
     setGazeboNavActive(false);
     setCheckinNavActive(false);
     setMuseNavActive(false);
+    setArcadeNavActive(false);
     setTab(siteMapReturnTab);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
@@ -8629,6 +8656,7 @@ export function App() {
     setCheckinRequest((n) => n + 1);
     setCheckinNavActive(true);
     setMuseNavActive(false);
+    setArcadeNavActive(false);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setSpiritGuideOpen(false);
@@ -8649,6 +8677,7 @@ export function App() {
   const closeCheckin = () => {
     setCheckinNavActive(false);
     setMuseNavActive(false);
+    setArcadeNavActive(false);
     setTab(checkinReturnTab);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
@@ -8667,9 +8696,36 @@ export function App() {
   const openMuse = () => {
     setMuseRequest((n) => n + 1);
     setMuseNavActive(true);
+    setArcadeNavActive(false);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setCheckinNavActive(false);
+    setSpiritGuideOpen(false);
+    setCozyRoomOpen(false);
+    setTab("home");
+    setShowTerms(false);
+    setSurfCategory(null);
+    setPendingRide(null);
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
+  };
+  // The Arcade — from search (Richard, 2026-12-05): "I
+  // searched arcade too, so if we're going to add it to
+  // our search, which we should". Like openMuse above, but
+  // it bumps arcadeRequest, so HomePage opens the Arcade
+  // overlay itself. It is not a tab, and it pays no points.
+  // Top button too (Richard, 2026-12-05): "it would be
+  // nice to have an arcade button up there" — the same
+  // openArcade, called from the top nav button after Muse,
+  // lights that button while the Arcade is open.
+  const [arcadeRequest, setArcadeRequest] = useState(0);
+  const [arcadeNavActive, setArcadeNavActive] = useState(false);
+  const openArcade = () => {
+    setArcadeRequest((n) => n + 1);
+    setArcadeNavActive(true);
+    setSiteMapOpen(false);
+    setGazeboNavActive(false);
+    setCheckinNavActive(false);
+    setMuseNavActive(false);
     setSpiritGuideOpen(false);
     setCozyRoomOpen(false);
     setTab("home");
@@ -8722,6 +8778,7 @@ export function App() {
     setGazeboNavActive(false);
     setCheckinNavActive(false);
     setMuseNavActive(false);
+    setArcadeNavActive(false);
     setCozyRoomOpen(false);
     setShowTerms(false);
     setSurfCategory(null);
@@ -8742,6 +8799,7 @@ export function App() {
     setGazeboNavActive(false);
     setCheckinNavActive(false);
     setMuseNavActive(false);
+    setArcadeNavActive(false);
     setSpiritGuideOpen(false);
     setCozyRoomOpen(false);
     setTab(t);
@@ -8923,7 +8981,7 @@ export function App() {
               last, to the right of Help & Resources. */}
           <NavTabButton
             active={tab === "home" && !siteMapOpen && !cozyRoomOpen}
-            onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setTab("home"); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
+            onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setArcadeNavActive(false); setTab("home"); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
             bg={TAB_PASTELS.home.inactiveBg}
             border={TAB_PASTELS.home.border}
             activeBg={TAB_PASTELS.home.activeBg}
@@ -8972,7 +9030,7 @@ export function App() {
               <NavTabButton
                 key={t.id}
                 active={isActive}
-                onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setTab(t.id); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
+                onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setArcadeNavActive(false); setTab(t.id); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
                 bg={pastel.inactiveBg}
                 border={pastel.border}
                 activeBg={pastel.activeBg}
@@ -9051,12 +9109,37 @@ export function App() {
             <span aria-hidden="true">💬</span>
             Muse
           </NavTabButton>
+          {/* Arcade — a real top button, last in the nav, to the
+              right of Muse (Richard, 2026-12-05: "Looks pretty,
+              very well done, I just thought we were going to
+              have a button on up by the home screen and the
+              other buttons it says arcade also … it would be
+              nice to have an arcade button up there"). Same
+              NavTabButton size and shape as the other top
+              buttons, same blue as the big Home Arcade card.
+              It is not a tab: one tap opens Home and opens
+              the Arcade landing page — Ring Toss and Balloon
+              Pop, kept separate, "More games coming — CPR is
+              next" — the same openArcade as the Home card
+              and the search results. No points for tapping it. */}
+          <NavTabButton
+            active={arcadeNavActive && tab === "home" && !siteMapOpen && !cozyRoomOpen}
+            onClick={openArcade}
+            bg="#dceef7"
+            border="#4a90b8"
+            activeBg="#b3d9ec"
+            activeBorder="#4a90b8"
+            ariaLabel="Arcade — just for fun, open The Arcade"
+          >
+            <span aria-hidden="true">🎡</span>
+            Arcade
+          </NavTabButton>
         </nav>
 
         {/* Search (Richard, 2026-11-21): on every tab, right under
             the tab buttons, so it is there wherever you are. */}
         <div className="mt-4">
-          <SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} onOpenMuse={openMuse} />
+          <SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} onOpenMuse={openMuse} onOpenArcade={openArcade} />
         </div>
 
         {/* Welcome back (Richard, 2026-11-21): shown only when the
@@ -9165,7 +9248,7 @@ export function App() {
             {state.isPending && <p className="text-[var(--dim)]">Loading your plans and logs…</p>}
             {state.isError && <p className="text-[var(--crisis)]">Couldn't load your saved data. <button type="button" className="underline" onClick={() => state.refetch()}>Try again</button></p>}
             {state.isSuccess && tab === "home" && (
-              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} />
+              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} arcadeRequest={arcadeRequest} onArcadeClose={() => setArcadeNavActive(false)} />
             )}
             {state.isSuccess && tab === "resources" && <ResourcesPage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onTerms={() => setShowTerms(true)} />}
             {tab === "wellbeing" && <WellbeingPage onGoGazebo={openGazebo} />}

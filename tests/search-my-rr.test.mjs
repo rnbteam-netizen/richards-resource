@@ -50,6 +50,60 @@ test("Search: finds the thing by its own words — breathing, 988, quit date", (
   assert.equal(slot[0].tab, "gambling", "the slot machine lives on the Gambling tab");
 });
 
+test("Search: arcade, ring toss, balloon pop and CPR find the Arcade (Richard, 2026-12-05)", () => {
+  // "I searched arcade too, so if we're going to add it to
+  // our search, which we should" — searching "arcade" must
+  // find the Arcade, and the games must find it too.
+  const arcade = searchApp("arcade");
+  assert.ok(arcade.length > 0, "“arcade” must find something");
+  assert.equal(arcade[0].id, "arcade", "“arcade” must rank the Arcade first");
+  assert.equal(arcade[0].openArcade, true, "the Arcade result must carry the openArcade flag");
+
+  const ring = searchApp("ring toss");
+  assert.equal(ring[0].id, "ring-toss", "“ring toss” must rank Ring Toss first");
+  assert.equal(ring[0].openArcade, true, "the Ring Toss result must open the Arcade, not a tab");
+  assert.ok(searchApp("ring").some((r) => r.id === "ring-toss"), "“ring” must find Ring Toss");
+
+  const balloon = searchApp("balloon pop");
+  assert.equal(balloon[0].id, "balloon-pop", "“balloon pop” must rank Balloon Pop first");
+  assert.equal(balloon[0].openArcade, true, "the Balloon Pop result must open the Arcade, not a tab");
+  assert.ok(searchApp("balloon").some((r) => r.id === "balloon-pop"), "“balloon” must find Balloon Pop");
+
+  assert.ok(searchApp("games").some((r) => r.id === "arcade"), "“games” must find the Arcade");
+  assert.ok(searchApp("just for fun").some((r) => r.id === "arcade"), "“just for fun” must find the Arcade");
+
+  // CPR is next, not built yet — searching it must still find
+  // the Arcade, where the Arcade itself says CPR is next.
+  // It must not pretend the CPR game is already in the app.
+  const cpr = searchApp("cpr");
+  assert.ok(cpr.some((r) => r.id === "cpr"), "“cpr” must find the CPR entry");
+  assert.ok(cpr.some((r) => r.openArcade), "the CPR entry must open the Arcade");
+  const cprEntry = SEARCH_INDEX.find((e) => e.id === "cpr");
+  assert.ok(cprEntry.snippet.includes("not in the app yet"), "the CPR entry must say it is not in the app yet");
+
+  // The Arcade is not a new top tab — it is a Home overlay,
+  // like the Gazebo. The index entries stay on "home".
+  for (const id of ["arcade", "ring-toss", "balloon-pop", "cpr"]) {
+    const entry = SEARCH_INDEX.find((e) => e.id === id);
+    assert.ok(entry, `the index must have a ${id} entry`);
+    assert.equal(entry.tab, "home", `the ${id} entry must stay on Home, not a new tab`);
+  }
+});
+
+test("Search: the search field is left blank (Richard, 2026-12-05)", () => {
+  // "if we're doing this muse can we leave the search field
+  // blank please?" — people know what search means, so the
+  // suggestions in the box ("Try “quit date”, “breathing”,
+  // “988”") go. No placeholder, and no other suggestions
+  // in its place.
+  const searchBox = src.slice(src.indexOf("function SearchBox("), src.indexOf("/* ---------- My Muse"));
+  assert.ok(!searchBox.includes("placeholder="), "the search field must have no placeholder text at all");
+  assert.ok(!searchBox.includes("Try “quit date”"), "the old “Try quit date, breathing, 988” suggestion must be gone");
+  assert.ok(searchBox.includes('type="search"'), "the box must still be a real search input");
+  assert.ok(searchBox.includes("Search the app"), "the box must still say Search the app");
+  assert.ok(searchBox.includes("nothing you type is sent anywhere"), "the privacy line must stay");
+});
+
 test("Search: vitamin D finds the Longevity note (Richard, 2026-11-21)", () => {
   const results = searchApp("vitamin d");
   assert.ok(results.some((r) => r.id === "vitamin-d"), "“vitamin d” must find the vitamin D entry");
@@ -135,9 +189,9 @@ test("Search box: on every tab, under the tab buttons, with the privacy line", (
   assert.ok(src.includes('type="search"'), "the box must be a real search input");
   assert.ok(src.includes("nothing you type is sent anywhere"),
     "the box must tell the visitor their search stays on the phone");
-  assert.ok(src.includes("<SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} onOpenMuse={openMuse} />"), "the search box must be wired to go to a tab — and to open the Site Map, the Cozy Room, the Gazebo, and Muse");
+  assert.ok(src.includes("<SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} onOpenMuse={openMuse} onOpenArcade={openArcade} />"), "the search box must be wired to go to a tab — and to open the Site Map, the Cozy Room, the Gazebo, Muse, and the Arcade");
   const navEnd = src.indexOf("</nav>", src.indexOf('aria-label="Sections"'));
-  const searchAt = src.indexOf("<SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} onOpenMuse={openMuse} />");
+  const searchAt = src.indexOf("<SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} onOpenMuse={openMuse} onOpenArcade={openArcade} />");
   const pointsAt = src.indexOf("★ {displayTotal} points");
   assert.ok(navEnd > 0 && searchAt > navEnd, "the search box must sit under the tab buttons, so it is on every tab");
   assert.ok(pointsAt > searchAt, "the search box must sit before the points strip");
@@ -146,6 +200,9 @@ test("Search box: on every tab, under the tab buttons, with the privacy line", (
   // The Site Map result is the one exception — it opens the trail map, not a tab.
   assert.ok(src.includes("onClick={() => open(r)}"), "tapping a search result must open it");
   assert.ok(src.includes("if (r.openSiteMap && onOpenSiteMap)"), "a Site Map result must open the Site Map, not a tab");
+  assert.ok(src.includes("if (r.openArcade && onOpenArcade)"), "an Arcade result must open the Arcade, not a tab");
+  assert.ok(src.includes('"Arcade →"'), "an Arcade search result must be labelled as the Arcade");
+  assert.ok(src.includes("onOpenArcade"), "the search box must take an Arcade opener");
   assert.ok(src.includes('setQuery("")'), "opening a result must clear the search");
 });
 

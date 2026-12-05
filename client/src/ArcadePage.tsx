@@ -13,6 +13,11 @@ import { BalloonPopGame } from "./BalloonPopGame";
 export function ArcadePage({ onGoHome }: { onGoHome: () => void }) {
   const [game, setGame] = useState<"menu" | "ringToss" | "balloonPop">("menu");
 
+  // Picking a game does NOT scroll to the window top (0, 0)
+  // — that is the nav buttons, and Richard said Play Again
+  // must not land him there (2026-12-05). Each game scrolls
+  // to its own card when it mounts, so picking one lands
+  // directly on the game itself.
   const goMenu = () => {
     setGame("menu");
     if (typeof window !== "undefined") window.scrollTo(0, 0);
@@ -36,7 +41,7 @@ export function ArcadePage({ onGoHome }: { onGoHome: () => void }) {
         </p>
 
         <div className="mb-5 mt-4">
-          <button type="button" onClick={() => { setGame("ringToss"); if (typeof window !== "undefined") window.scrollTo(0, 0); }} style={{ backgroundColor: "#dceef7", borderColor: "#4a90b8" }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-4 p-6 text-left">
+          <button type="button" onClick={() => { setGame("ringToss"); }} style={{ backgroundColor: "#dceef7", borderColor: "#4a90b8" }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-4 p-6 text-left">
             <p className="flex items-center gap-3 font-display text-2xl font-black text-[#2e2117] sm:text-3xl">
               <span aria-hidden="true">🛟</span>
               Ring Toss
@@ -48,7 +53,7 @@ export function ArcadePage({ onGoHome }: { onGoHome: () => void }) {
         </div>
 
         <div className="mb-5">
-          <button type="button" onClick={() => { setGame("balloonPop"); if (typeof window !== "undefined") window.scrollTo(0, 0); }} style={{ backgroundColor: "#fbe3ee", borderColor: "#c95a8a" }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-4 p-6 text-left">
+          <button type="button" onClick={() => { setGame("balloonPop"); }} style={{ backgroundColor: "#fbe3ee", borderColor: "#c95a8a" }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-4 p-6 text-left">
             <p className="flex items-center gap-3 font-display text-2xl font-black text-[#2e2117] sm:text-3xl">
               <span aria-hidden="true">🎈</span>
               Balloon Pop

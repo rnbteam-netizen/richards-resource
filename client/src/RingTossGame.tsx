@@ -155,6 +155,21 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
   // are worked out from the time since then, so the canoe keeps
   // floating away and the rowboat keeps filling up while you play.
   const levelStartedAtRef = useRef(Date.now());
+  // The game card itself — Play Again must land directly back
+  // on the game (Richard, 2026-12-05, voice call: "if I hit
+  // play again I'm not starting at the very top of the app,
+  // where all our buttons are. I should navigate directly
+  // back to the game"). So restarting scrolls to this card,
+  // never to the window top (0, 0), which is the nav buttons.
+  const gameCardRef = useRef<HTMLDivElement>(null);
+  const scrollToGame = () => {
+    gameCardRef.current?.scrollIntoView({ block: "start" });
+  };
+  // When the game first opens (from the Arcade menu), land on
+  // the game itself too — not on the top of the app.
+  useEffect(() => {
+    scrollToGame();
+  }, []);
 
   // The people drift across the lake, turning back at the banks.
   useEffect(() => {
@@ -193,7 +208,7 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
             ? `Uh oh — the rowboat is filling up with water and sinking! ${next.people} people in the water now. Farther away, moving faster, and only ${next.rings} rings. Good luck!`
             : `Level ${nextLevel} — ${next.people} people, farther away, moving faster, and only ${next.rings} rings. Good luck!`,
     );
-    if (typeof window !== "undefined") window.scrollTo(0, 0);
+    if (typeof window !== "undefined") scrollToGame();
   };
 
   const toss = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -274,7 +289,7 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
   return (
     <div>
       <p className="mb-3 text-center font-display text-xl font-bold text-[var(--accent)]">The Arcade — just for fun</p>
-      <div className="felt-card rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--surface)] p-5" role="region" aria-label="Ring Toss game">
+      <div ref={gameCardRef} className="felt-card rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--surface)] p-5" role="region" aria-label="Ring Toss game">
         <h2 className="font-display text-2xl font-black text-[#2e2117]">Ring Toss — save them with a ring</h2>
         <p className="mt-2 leading-relaxed text-[var(--text)]">
           Someone is in the lake and needs a ring. Tap on the lake where you want the ring to land.

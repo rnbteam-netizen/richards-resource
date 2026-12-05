@@ -69,6 +69,16 @@ export type SearchResult = {
   // (Richard, 2026-12-01: "search, don't forget please when
   // we add" — searching "Muse" must find it.)
   openMuse?: boolean;
+  // The Arcade is not a tab either — it is a Home overlay,
+  // opened from its button on Home, with a choice of games
+  // (Ring Toss and Balloon Pop, kept separate). A result
+  // with this flag opens the Arcade instead of jumping to
+  // a tab; `tab` stays "home" only, as for the Site Map.
+  // (Richard, 2026-12-05: "I searched arcade too, so if
+  // we're going to add it to our search, which we should"
+  // — searching "arcade", "ring toss", "balloon pop" or
+  // "CPR" must find it.)
+  openArcade?: boolean;
 };
 
 type SearchEntry = SearchResult & { keywords: string };
@@ -88,6 +98,10 @@ export const SEARCH_INDEX: SearchEntry[] = [
   { id: "cozy-room", tab: "home", title: "My Cozy Room", snippet: "Inside the cottage — your trophy room, with your books and your own photos in the frames. One tap from the top nav.", keywords: "cozy room cottage inside trophy trophies books photos frames", openCozyRoom: true },
   { id: "spirit-guide", tab: "home", title: "Your spirit guide", snippet: "Your name & your spirit guide, in My Life Garden Pathway — pick one of the eight animals to walk beside you, or type your own guide in your own words or leave it blank.", keywords: "spirit guide spirit animal owl robin turtle butterfly deer bear dog cat", openSpiritGuide: true },
   { id: "muse", tab: "home", title: "Muse", snippet: "A personal AI assistant — it has no knowledge of you or this app. Tap to find the link to Muse.", keywords: "muse ai assistant talk chat personal assistant", openMuse: true },
+  { id: "arcade", tab: "home", title: "The Arcade — just for fun", snippet: "Just for fun — Ring Toss and Balloon Pop, kept separate. Pick a game, play it, and come back any time to try the other. More games coming — CPR is next.", keywords: "arcade games just for fun play game fun", openArcade: true },
+  { id: "ring-toss", tab: "home", title: "Ring Toss", snippet: "Someone is in the lake and needs a ring. Tap the lake, toss the ring, save them — +100 points for every person you save.", keywords: "ring toss lake swimmer canoe rowboat save", openArcade: true },
+  { id: "balloon-pop", tab: "home", title: "Balloon Pop", snippet: "Balloons float on the screen — tap them to pop them, before the 5 seconds run out. Each balloon is +10 points.", keywords: "balloon pop balloons", openArcade: true },
+  { id: "cpr", tab: "home", title: "CPR — coming soon", snippet: "CPR is next in the Arcade — learn hands-only CPR, with a bell and a tone when your pace is right. It is not in the app yet — the Arcade says so.", keywords: "cpr resuscitation chest compressions", openArcade: true },
   { id: "alcohol", tab: "alcohol", title: "Alcohol", snippet: "Safety first — withdrawal can be dangerous — then pre-commitment before the first drink.", keywords: "alcohol drink drinking quit withdrawal beer wine" },
   { id: "urge", tab: "alcohol", title: "Ride out this urge", snippet: "A guided pause with no time limit — urges peak and pass; this helps you outlast the peak.", keywords: "urge craving pause surf ride out" },
   { id: "smoking", tab: "smoking", title: "Smoking", snippet: "Frequent, short urges. Ride them out, break the cue pairs, use the free quitline.", keywords: "smoking cigarette nicotine smoke quit tobacco vape" },
@@ -162,6 +176,7 @@ export function searchApp(query: string): SearchResult[] {
     ...(entry.openGazebo ? { openGazebo: true as const } : {}),
     ...(entry.openSpiritGuide ? { openSpiritGuide: true as const } : {}),
     ...(entry.openMuse ? { openMuse: true as const } : {}),
+    ...(entry.openArcade ? { openArcade: true as const } : {}),
   }));
 }
 

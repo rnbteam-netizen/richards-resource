@@ -73,6 +73,21 @@ export function BalloonPopGame({ onGoHome, onGoArcade }: { onGoHome: () => void;
   const [totalPoints, setTotalPoints] = useState(0);
   const [message, setMessage] = useState("Tap the balloons to pop them — pop them all before the time runs out!");
   const startedAtRef = useRef(Date.now());
+  // The game card itself — Play Again must land directly back
+  // on the game (Richard, 2026-12-05, voice call: "if I hit
+  // play again I'm not starting at the very top of the app,
+  // where all our buttons are. I should navigate directly
+  // back to the game"). So restarting scrolls to this card,
+  // never to the window top (0, 0), which is the nav buttons.
+  const gameCardRef = useRef<HTMLDivElement>(null);
+  const scrollToGame = () => {
+    gameCardRef.current?.scrollIntoView({ block: "start" });
+  };
+  // When the game first opens (from the Arcade menu), land on
+  // the game itself too — not on the top of the app.
+  useEffect(() => {
+    scrollToGame();
+  }, []);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const poppedRef = useRef(popped);
@@ -115,7 +130,7 @@ export function BalloonPopGame({ onGoHome, onGoArcade }: { onGoHome: () => void;
           ? `Screen ${nextScreen} — ${nextCount} balloons this time, and still only 5 seconds. This is the last screen — good luck!`
           : `Screen ${nextScreen} — ${nextCount} balloons this time, and still only 5 seconds. Good luck!`,
     );
-    if (typeof window !== "undefined") window.scrollTo(0, 0);
+    if (typeof window !== "undefined") scrollToGame();
   };
 
   const startOver = () => {
@@ -177,7 +192,7 @@ export function BalloonPopGame({ onGoHome, onGoArcade }: { onGoHome: () => void;
   return (
     <div>
       <p className="mb-3 text-center font-display text-xl font-bold text-[var(--accent)]">The Arcade — just for fun</p>
-      <div className="felt-card rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--surface)] p-5" role="region" aria-label="Balloon Pop game">
+      <div ref={gameCardRef} className="felt-card rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--surface)] p-5" role="region" aria-label="Balloon Pop game">
         <h2 className="font-display text-2xl font-black text-[#2e2117]">Balloon Pop — tap them all!</h2>
         <p className="mt-2 leading-relaxed text-[var(--text)]">
           Balloons float on the screen, and you tap them to pop them. You get 5 seconds a screen — the same

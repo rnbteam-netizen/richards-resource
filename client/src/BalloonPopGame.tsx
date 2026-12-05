@@ -156,7 +156,12 @@ export function BalloonPopGame({ onGoHome, onGoArcade }: { onGoHome: () => void;
     if (phase !== "playing") return;
     if (popped.has(id)) return;
     sounds.prepareAudio();
-    sounds.playHappySound("tap");
+    // One pop sound per balloon (Richard, 2026-12-05) —
+    // a distinct pop, not the Happy Button tap tone. The
+    // bell rings only when the whole screen is finished
+    // in time, below — never on a single pop, and never
+    // when the time runs out.
+    sounds.playHappySound("pop");
     const next = new Set(popped);
     next.add(id);
     setPopped(next);

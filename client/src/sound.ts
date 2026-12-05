@@ -236,7 +236,7 @@ export function gazeboMusicVoice(kind: GazeboMusicKind): { type: OscillatorType;
   return { type: "sine", gain: 0.06 };
 }
 
-export type HappySoundKind = "tap" | "bell" | "buzz";
+export type HappySoundKind = "tap" | "bell" | "buzz" | "pop";
 export const HAPPY_TAP_FREQUENCY_HZ = 660;
 export const HAPPY_TAP_DURATION_MS = 350;
 export const HAPPY_TAP_GAIN = 0.12;
@@ -251,6 +251,19 @@ export const HAPPY_BUZZ_START_HZ = 180;
 export const HAPPY_BUZZ_END_HZ = 90;
 export const HAPPY_BUZZ_DURATION_MS = 350;
 export const HAPPY_BUZZ_GAIN = 0.14;
+// Balloon Pop pop (Richard, 2026-12-05): a short, sharp pop
+// when a balloon pops — a high note that drops fast and is
+// gone in a tenth of a second, clearly different from the
+// Happy Button's long 660 Hz tap tone, from the save bell,
+// and from the Ring Toss buzz. One pop per balloon, every
+// time one pops, however it is popped (tap, mouse, or
+// keyboard). The bell stays separate: it rings only at the
+// end of a finished round, never on a single pop and never
+// when the time runs out.
+export const BALLOON_POP_START_HZ = 900;
+export const BALLOON_POP_END_HZ = 120;
+export const BALLOON_POP_DURATION_MS = 90;
+export const BALLOON_POP_GAIN = 0.18;
 
 type ToneNodes = {
   left: OscillatorNode;
@@ -363,7 +376,11 @@ class AppSounds {
   // thrown ring that saves nobody still makes a sound. Both are
   // Web Audio, tap-only, off by default
   // (the caller guards them with its own toggle, like the slot
-  // sounds); the calm tones above are untouched.
+  // sounds); the calm tones above are untouched. The pop
+  // (Richard, 2026-12-05) is the Balloon Pop sound — one short
+  // pop per balloon, and the bell rings only when a whole
+  // screen is finished in time, never on a single pop and
+  // never when the time runs out.
   playHappySound(kind: HappySoundKind): void {
     if (kind === "bell") {
       this.playTone(HAPPY_BELL_FREQUENCIES_HZ[0], HAPPY_BELL_DURATION_MS, "sine", HAPPY_BELL_GAIN);
@@ -387,6 +404,25 @@ class AppSounds {
       gain.connect(ctx.destination);
       osc.start(startAt);
       osc.stop(startAt + HAPPY_BUZZ_DURATION_MS / 1000 + 0.05);
+      return;
+    }
+    if (kind === "pop") {
+      // A balloon popping: a short, sharp pop — a high note
+      // that drops fast and is gone in a tenth of a second.
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const startAt = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(BALLOON_POP_START_HZ, startAt);
+      osc.frequency.exponentialRampToValueAtTime(BALLOON_POP_END_HZ, startAt + BALLOON_POP_DURATION_MS / 1000);
+      gain.gain.setValueAtTime(BALLOON_POP_GAIN, startAt);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + BALLOON_POP_DURATION_MS / 1000);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startAt);
+      osc.stop(startAt + BALLOON_POP_DURATION_MS / 1000 + 0.05);
       return;
     }
     this.playTone(HAPPY_TAP_FREQUENCY_HZ, HAPPY_TAP_DURATION_MS, "sine", HAPPY_TAP_GAIN);

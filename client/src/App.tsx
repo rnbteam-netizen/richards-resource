@@ -11,6 +11,7 @@ import { shareApp, shareLinkOnly } from "./share";
 import { MY_MUSIC_COUNT, myMusicLabel, isMyMusicAudioFile, loadMyMusicSongs, loadMyMusicBlob, saveMyMusicSong, deleteMyMusicSong, type MyMusicSong } from "./my-music";
 import { searchApp, loadLastPlace, saveLastPlace, LAST_PLACE_LABELS } from "./search";
 import { ArcadePage } from "./ArcadePage";
+import { FirstAidBasicsPage } from "./FirstAidBasics";
 
 type Category = "alcohol" | "smoking" | "gambling" | "drugs" | "codependency";
 type Profile = ApiResponse<typeof api, "getState">["profiles"][number];
@@ -4835,10 +4836,17 @@ function CheckInCard({ pointEvents, focusRequest, returnLabel, onBack }: { point
 // there is no account — and defaults to it on return, with a
 // "Welcome back" banner. The My RR card that used to show this
 // on Home was deleted 2026-11-23; the returning itself stays.
-function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSpiritGuide, onOpenMuse, onOpenArcade }: { onGo: (t: TabId) => void; onOpenSiteMap?: () => void; onOpenCozyRoom?: () => void; onOpenGazebo?: () => void; onOpenSpiritGuide?: () => void; onOpenMuse?: () => void; onOpenArcade?: () => void }) {
+function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSpiritGuide, onOpenMuse, onOpenArcade, onOpenFirstAid }: { onGo: (t: TabId) => void; onOpenSiteMap?: () => void; onOpenCozyRoom?: () => void; onOpenGazebo?: () => void; onOpenSpiritGuide?: () => void; onOpenMuse?: () => void; onOpenArcade?: () => void; onOpenFirstAid?: () => void }) {
   const [query, setQuery] = useState("");
   const results = searchApp(query);
-  const open = (r: { tab: TabId; openSiteMap?: boolean; openCozyRoom?: boolean; openGazebo?: boolean; openSpiritGuide?: boolean; openMuse?: boolean; openArcade?: boolean }) => {
+  const open = (r: { tab: TabId; openSiteMap?: boolean; openCozyRoom?: boolean; openGazebo?: boolean; openSpiritGuide?: boolean; openMuse?: boolean; openArcade?: boolean; openFirstAid?: boolean }) => {
+    // First Aid Basics is not a tab: its result opens the
+    // manual on Home, like the Arcade.
+    if (r.openFirstAid && onOpenFirstAid) {
+      onOpenFirstAid();
+      setQuery("");
+      return;
+    }
     // The Arcade is not a tab: its result opens the Arcade
     // landing page on Home, with the choice of games.
     if (r.openArcade && onOpenArcade) {
@@ -4915,7 +4923,7 @@ function SearchBox({ onGo, onOpenSiteMap, onOpenCozyRoom, onOpenGazebo, onOpenSp
               <button type="button" onClick={() => open(r)} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--amber-soft)] p-3 text-left">
                 <span className="block font-bold text-[var(--text)]">{r.title}</span>
                 <span className="mt-0.5 block text-sm leading-relaxed text-[var(--dim)]">{r.snippet}</span>
-                <span className="mt-1 block text-xs font-bold uppercase tracking-widest text-[var(--accent)]">{r.openArcade ? "Arcade →" : r.openMuse ? "Muse →" : r.openGazebo ? "Gazebo →" : r.openCozyRoom ? "Cozy Room →" : r.openSpiritGuide ? "Garden →" : r.openSiteMap ? "Trail map →" : `${LAST_PLACE_LABELS[r.tab]} tab →`}</span>
+                <span className="mt-1 block text-xs font-bold uppercase tracking-widest text-[var(--accent)]">{r.openFirstAid ? "First Aid →" : r.openArcade ? "Arcade →" : r.openMuse ? "Muse →" : r.openGazebo ? "Gazebo →" : r.openCozyRoom ? "Cozy Room →" : r.openSpiritGuide ? "Garden →" : r.openSiteMap ? "Trail map →" : `${LAST_PLACE_LABELS[r.tab]} tab →`}</span>
               </button>
             </li>
           ))}
@@ -7985,7 +7993,7 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
   );
 }
 
-function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest, arcadeRequest, onArcadeClose }: {
+function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest, arcadeRequest, onArcadeClose, firstAidRequest }: {
   profiles: Profile[];
   logs: LogEntry[];
   pointEvents: PointEvent[];
@@ -8013,6 +8021,11 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   // 2026-12-05): the top Arcade button lights up while the
   // Arcade is open, so leaving it must un-light it again.
   onArcadeClose?: () => void;
+  // Opened from search (Richard, 2026-12-05): which request
+  // to open First Aid Basics for — the manual is a Home
+  // overlay, like the Arcade, so a search result from
+  // another tab must open it, not just land on Home.
+  firstAidRequest?: number;
 }) {
   const { byTab, total } = usePoints();
   // Opened from the top "Muse" button: scroll the Muse card
@@ -8059,7 +8072,21 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
     if (!arcadeRequest || arcadeRequest === lastArcadeRequestRef.current) return;
     lastArcadeRequestRef.current = arcadeRequest;
     setArcadeOpen(true);
+    setFirstAidOpen(false);
   }, [arcadeRequest]);
+  // First Aid Basics (Richard, 2026-12-05): the vertical oval
+  // along the side of Feeling Unwell and Peace of Mind opens
+  // this manual — a Home overlay, like the Arcade, not a new
+  // top tab. Opened from search the same way as the Arcade,
+  // once per request.
+  const [firstAidOpen, setFirstAidOpen] = useState(false);
+  const lastFirstAidRequestRef = useRef(0);
+  useEffect(() => {
+    if (!firstAidRequest || firstAidRequest === lastFirstAidRequestRef.current) return;
+    lastFirstAidRequestRef.current = firstAidRequest;
+    setFirstAidOpen(true);
+    setArcadeOpen(false);
+  }, [firstAidRequest]);
   const today = localDay();
   const summaries = (Object.keys(CAT_LABEL) as Category[]).map((c) => {
     const p = profiles.find((x) => x.category === c);
@@ -8077,6 +8104,9 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   }
   if (arcadeOpen) {
     return <ArcadePage onGoHome={() => { setArcadeOpen(false); onArcadeClose?.(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />;
+  }
+  if (firstAidOpen) {
+    return <FirstAidBasicsPage onGoHome={() => { setFirstAidOpen(false); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />;
   }
   return (
     <div>
@@ -8266,26 +8296,47 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
             </p>
             <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">For the scroll that won't end. A quick check-in on time, sleep, and mood, a pause that starts at just 30 seconds for the doomscroll urge, and a phone-free plan for bedtime, meals, and the first hour of the day. Its job is to send you back to real life.</p>
           </button>
-          <button type="button" onClick={() => onGo("wellbeing")} style={{ backgroundColor: TAB_PASTELS.wellbeing.inactiveBg, borderColor: TAB_PASTELS.wellbeing.border }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 p-4 text-left">
-            <p className="flex items-center gap-2 font-semibold text-[#2e2117]">
-              <TabIcon id="wellbeing" size={24} />
-              Feeling Unwell? Sad? Anxious?
-            </p>
-            <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">Not an urge — just low, heavy, or worried. Take the same 2-week depression and anxiety check-ins doctors use (PHQ-9 and GAD-7) and get a score to bring to a real conversation.</p>
-          </button>
+          {/* First Aid Basics (Richard, 2026-12-05): a vertical
+              oval — First / Aid / Basics, stacked — along the
+              side of Feeling Unwell and Peace of Mind. The two
+              tab cards sit in a column on the left, the oval
+              stretches along their side on the right, so it is
+              found where those two sit, without crowding the
+              main flow. Tapping it opens the First Aid Basics
+              manual — an in-app page, like the Arcade, not a
+              new tab. Longevity keeps its place, just after
+              this row. */}
+          <div className="flex items-stretch gap-3">
+            <div className="min-w-0 flex-1 space-y-3">
+              <button type="button" onClick={() => onGo("wellbeing")} style={{ backgroundColor: TAB_PASTELS.wellbeing.inactiveBg, borderColor: TAB_PASTELS.wellbeing.border }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 p-4 text-left">
+                <p className="flex items-center gap-2 font-semibold text-[#2e2117]">
+                  <TabIcon id="wellbeing" size={24} />
+                  Feeling Unwell? Sad? Anxious?
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">Not an urge — just low, heavy, or worried. Take the same 2-week depression and anxiety check-ins doctors use (PHQ-9 and GAD-7) and get a score to bring to a real conversation.</p>
+              </button>
+              <button type="button" onClick={() => onGo("peace")} style={{ backgroundColor: TAB_PASTELS.peace.inactiveBg, borderColor: TAB_PASTELS.peace.border }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 p-4 text-left">
+                <p className="flex items-center gap-2 font-semibold text-[#2e2117]">
+                  <TabIcon id="peace" size={24} />
+                  Peace of Mind
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">A quiet corner: meditation, prayer, gratitude, and a mindfulness moment — generic, for any faith or none, always optional. Nothing saved, nothing required.</p>
+              </button>
+            </div>
+            <button type="button" onClick={() => { setFirstAidOpen(true); if (typeof window !== "undefined") window.scrollTo(0, 0); }} aria-label="First Aid Basics" style={{ backgroundColor: "#fde8e8", borderColor: "#b91c1c" }} className="felt-card felt-pressable w-24 shrink-0 rounded-[999px] border-4 px-2 py-6 text-center">
+              <span aria-hidden="true" className="block text-2xl text-[#b91c1c]">✚</span>
+              <span className="mt-1 block font-display text-lg font-black leading-tight text-[#2e2117]">First</span>
+              <span className="block font-display text-lg font-black leading-tight text-[#2e2117]">Aid</span>
+              <span className="block font-display text-lg font-black leading-tight text-[#2e2117]">Basics</span>
+              <span className="mt-2 block text-xs font-bold uppercase tracking-widest text-[#b91c1c]">Tap to open →</span>
+            </button>
+          </div>
           <button type="button" onClick={() => onGo("longevity")} style={{ backgroundColor: TAB_PASTELS.longevity.inactiveBg, borderColor: TAB_PASTELS.longevity.border }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 p-4 text-left">
             <p className="flex items-center gap-2 font-semibold text-[#2e2117]">
               <TabIcon id="longevity" size={24} />
               Longevity
             </p>
             <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">Live longer, live better — start today. Sleep, walking, real food, friends, and purpose, with a gentle check-in — no miracle claims, nothing for sale.</p>
-          </button>
-          <button type="button" onClick={() => onGo("peace")} style={{ backgroundColor: TAB_PASTELS.peace.inactiveBg, borderColor: TAB_PASTELS.peace.border }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 p-4 text-left">
-            <p className="flex items-center gap-2 font-semibold text-[#2e2117]">
-              <TabIcon id="peace" size={24} />
-              Peace of Mind
-            </p>
-            <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">A quiet corner: meditation, prayer, gratitude, and a mindfulness moment — generic, for any faith or none, always optional. Nothing saved, nothing required.</p>
           </button>
           {/* Muse (Richard, 2026-12-01): the Muse box resides
               with the others, here in "The tabs" list — one card
@@ -8737,6 +8788,26 @@ export function App() {
     setPendingRide(null);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
+  // First Aid Basics — from search (Richard, 2026-12-05):
+  // like openArcade above, it bumps firstAidRequest, so
+  // HomePage opens the First Aid Basics manual itself. It
+  // is not a tab, and it pays no points.
+  const [firstAidRequest, setFirstAidRequest] = useState(0);
+  const openFirstAid = () => {
+    setFirstAidRequest((n) => n + 1);
+    setArcadeNavActive(false);
+    setSiteMapOpen(false);
+    setGazeboNavActive(false);
+    setCheckinNavActive(false);
+    setMuseNavActive(false);
+    setSpiritGuideOpen(false);
+    setCozyRoomOpen(false);
+    setTab("home");
+    setShowTerms(false);
+    setSurfCategory(null);
+    setPendingRide(null);
+    if (typeof window !== "undefined") window.scrollTo(0, 0);
+  };
   // Cozy Room nav point (Richard, 2026-11-27): "add a Cozy Room
   // nav point. That makes more sense" — he had to do a bit of
   // scrolling and buttons to find the Cozy Room, and it is one of
@@ -9142,7 +9213,7 @@ export function App() {
         {/* Search (Richard, 2026-11-21): on every tab, right under
             the tab buttons, so it is there wherever you are. */}
         <div className="mt-4">
-          <SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} onOpenMuse={openMuse} onOpenArcade={openArcade} />
+          <SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} onOpenMuse={openMuse} onOpenArcade={openArcade} onOpenFirstAid={openFirstAid} />
         </div>
 
         {/* Welcome back (Richard, 2026-11-21): shown only when the
@@ -9251,7 +9322,7 @@ export function App() {
             {state.isPending && <p className="text-[var(--dim)]">Loading your plans and logs…</p>}
             {state.isError && <p className="text-[var(--crisis)]">Couldn't load your saved data. <button type="button" className="underline" onClick={() => state.refetch()}>Try again</button></p>}
             {state.isSuccess && tab === "home" && (
-              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} arcadeRequest={arcadeRequest} onArcadeClose={() => setArcadeNavActive(false)} />
+              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} arcadeRequest={arcadeRequest} onArcadeClose={() => setArcadeNavActive(false)} firstAidRequest={firstAidRequest} />
             )}
             {state.isSuccess && tab === "resources" && <ResourcesPage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onTerms={() => setShowTerms(true)} />}
             {tab === "wellbeing" && <WellbeingPage onGoGazebo={openGazebo} />}

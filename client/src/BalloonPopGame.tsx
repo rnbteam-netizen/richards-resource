@@ -65,6 +65,17 @@ function BalloonFigure({ balloon, popped }: { balloon: Balloon; popped: boolean 
 export function BalloonPopGame({ onGoHome, onGoArcade }: { onGoHome: () => void; onGoArcade?: () => void }) {
   const { award } = usePoints();
   const today = localDay();
+  // Choking rescue — what to do if someone is choking
+  // (Richard, 2026-12-05: "For the balloon game it might
+  // be a good place for choking instructions", and "Yes,
+  // please" to researching the links). Both links, as
+  // Richard confirmed for the Ring Toss rescue links:
+  // the Red Cross, Adult & Child Choking, and the
+  // American Heart Association, 2025 CPR Guideline
+  // Highlights. The URLs are in the links only — never
+  // spelled out as text to read (Richard, 2026-12-05:
+  // links should be tapped, not a big long thing to read).
+  const [chokingOpen, setChokingOpen] = useState(false);
   const [screen, setScreen] = useState(1);
   const count = screenBalloonCount(screen);
   const [balloons, setBalloons] = useState<Balloon[]>(() => balloonPositions(screenBalloonCount(1), 1));
@@ -342,6 +353,53 @@ export function BalloonPopGame({ onGoHome, onGoArcade }: { onGoHome: () => void;
             </button>
           </div>
         )}
+        {/* What to do if someone is choking — tap to expand.
+          Collapsed by default, so it is one short line, not a big
+          block to read. The steps are the 2025 AHA / Red Cross
+          way: 5 back blows, then 5 abdominal thrusts, alternate
+          until the blockage comes out or they become
+          unresponsive — and call 911 first, or point at one
+          person and tell them to call. */}
+        <div className="mt-4 rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)]">
+          <button
+            type="button"
+            aria-expanded={chokingOpen}
+            onClick={() => setChokingOpen((open) => !open)}
+            className="min-h-11 w-full rounded-[var(--radius)] px-4 py-2 text-left font-bold text-[var(--text)]"
+          >
+            {chokingOpen ? "▾" : "▸"} What to do if someone is choking
+          </button>
+          {chokingOpen && (
+            <div className="px-4 pb-4">
+              <p className="leading-relaxed text-[var(--text)]">
+                Call 911 first — or point at one person and tell them to call.
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 leading-relaxed text-[var(--text)]">
+                <li>If they can cough forcefully, let them cough.</li>
+                <li><strong>5 back blows</strong> — bend them forward, heel of hand between the shoulder blades.</li>
+                <li><strong>5 abdominal thrusts</strong> — fist just above the belly button, pull inward and upward (Heimlich).</li>
+                <li>Alternate 5 back blows and 5 abdominal thrusts until the blockage comes out or they become unresponsive.</li>
+                <li>If they become unresponsive, start CPR.</li>
+                <li>Pregnant or obese: chest thrusts instead of abdominal thrusts.</li>
+              </ul>
+              <p className="mt-3 leading-relaxed text-[var(--text)]">
+                Learn more:
+              </p>
+              <ul className="mt-1 space-y-2">
+                <li>
+                  <a href="https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking?srsltid=AfmBOoouqNacTb_ClgNlDaIfQdj8Zg4UmI5ivmiDjMFXYpXjC4DljsqK" target="_blank" rel="noreferrer" className="font-bold text-[var(--accent)] underline">
+                    Red Cross — Adult &amp; Child Choking
+                  </a>
+                </li>
+                <li>
+                  <a href="https://international.heart.org/en/news-and-events/2025/oct-cpr-guidelines-top-highlights" target="_blank" rel="noreferrer" className="font-bold text-[var(--accent)] underline">
+                    American Heart Association — 2025 CPR Guideline Highlights
+                  </a>
+                </li>
+              </ul>
+            </div>
+          )}
+        </div>
         {onGoArcade && (
           <button type="button" onClick={() => { onGoArcade(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} className="mt-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-semibold text-[var(--text)]">
             ← Back to The Arcade

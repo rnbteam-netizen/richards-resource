@@ -5,7 +5,7 @@ export const categories = ["alcohol", "smoking", "gambling", "drugs", "codepende
 
 export const pointTabs = ["home", "alcohol", "smoking", "gambling", "drugs", "codependency", "food", "screens", "wellbeing", "longevity", "peace"] as const;
 
-export const pointActions = ["welcome", "touch", "field", "quitDate", "daySuccess", "relapse", "pause", "plan", "log", "screening", "slotLesson", "phoneFree", "checkin", "screenOff", "dailyCheckin", "quietMoment", "happyMoment", "myMuse", "share", "ringToss", "balloonPop", "balloonBonus"] as const;
+export const pointActions = ["welcome", "touch", "field", "quitDate", "daySuccess", "relapse", "pause", "plan", "log", "screening", "slotLesson", "phoneFree", "checkin", "screenOff", "dailyCheckin", "quietMoment", "happyMoment", "myMuse", "share", "ringToss", "balloonPop", "balloonBonus", "cpr"] as const;
 
 // deviceId: an anonymous UUID generated in the visitor's own browser on
 // first visit and stored in that browser's localStorage only. It is NOT

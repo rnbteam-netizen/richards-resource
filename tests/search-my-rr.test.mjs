@@ -72,14 +72,16 @@ test("Search: arcade, ring toss, balloon pop and CPR find the Arcade (Richard, 2
   assert.ok(searchApp("games").some((r) => r.id === "arcade"), "“games” must find the Arcade");
   assert.ok(searchApp("just for fun").some((r) => r.id === "arcade"), "“just for fun” must find the Arcade");
 
-  // CPR is next, not built yet — searching it must still find
-  // the Arcade, where the Arcade itself says CPR is next.
-  // It must not pretend the CPR game is already in the app.
+  // CPR is a real game now (Richard, 2026-12-05: "we want
+  // to get our CPR game built") — searching it must find the
+  // Arcade, and the entry must say CPR is in the Arcade, not
+  // that it is not in the app yet.
   const cpr = searchApp("cpr");
   assert.ok(cpr.some((r) => r.id === "cpr"), "“cpr” must find the CPR entry");
   assert.ok(cpr.some((r) => r.openArcade), "the CPR entry must open the Arcade");
   const cprEntry = SEARCH_INDEX.find((e) => e.id === "cpr");
-  assert.ok(cprEntry.snippet.includes("not in the app yet"), "the CPR entry must say it is not in the app yet");
+  assert.ok(cprEntry.snippet.includes("CPR is in the Arcade"), "the CPR entry must say CPR is in the Arcade");
+  assert.ok(!cprEntry.snippet.includes("not in the app yet"), "the CPR entry must not say it is not in the app yet — CPR is built now");
 
   // The Arcade is not a new top tab — it is a Home overlay,
   // like the Gazebo. The index entries stay on "home".

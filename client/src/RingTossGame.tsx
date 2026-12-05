@@ -228,7 +228,7 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
           setLevelPoints((n) => n + bonus);
           setPhase("levelDone");
           setMessage(
-            `Mission complete! You saved all ${configRef.current.people} ${configRef.current.people === 1 ? "person" : "people"} in level ${level} — ${RING_TOSS_POINTS * configRef.current.people + bonus} points for this mission.`,
+            `Mission complete! You saved ${configRef.current.people} ${configRef.current.people === 1 ? "person" : "people"} in level ${level} — ${RING_TOSS_POINTS * configRef.current.people + bonus} points for this mission.`,
           );
         } else {
           setMessage(`Saved! ${remaining.length} more to go — and you have ${ringsAfter} ${ringsAfter === 1 ? "ring" : "rings"} left.`);
@@ -331,7 +331,7 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
           <div className="mt-4 rounded-[var(--radius)] border-2 border-[var(--leaf)] bg-[var(--leaf-soft)] p-4 text-center" role="status">
             <p className="font-display text-xl font-black text-[#2e2117]">Mission complete!</p>
             <p className="mt-1 leading-relaxed text-[var(--text)]">
-              You saved all {config.people} {config.people === 1 ? "person" : "people"} in level {level} — {levelPoints} points
+              You saved {config.people} {config.people === 1 ? "person" : "people"} in level {level} — {levelPoints} points
               for this mission ({config.people * RING_TOSS_POINTS} for the rescues, plus a {missionBonusPoints(config)}-point mission bonus).
             </p>
             <p className="mt-2 leading-relaxed text-[var(--text)]">

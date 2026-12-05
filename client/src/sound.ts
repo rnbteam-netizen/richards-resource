@@ -251,6 +251,19 @@ export const HAPPY_BUZZ_START_HZ = 180;
 export const HAPPY_BUZZ_END_HZ = 90;
 export const HAPPY_BUZZ_DURATION_MS = 350;
 export const HAPPY_BUZZ_GAIN = 0.14;
+// CPR hum and gonk (Richard, 2026-12-05): a solid, humming
+// sound while the compressions are right — 100 to 120 a
+// minute, 2 inches deep — and a different sound, a gonk /
+// bomp, when they go too slow or too fast. When they get it
+// right again, the humming sound comes back. The hum is a
+// soft, steady tone that plays while the pace is right and
+// stops when it is not; the gonk is one low thud.
+export const CPR_HUM_FREQUENCY_HZ = 220;
+export const CPR_HUM_GAIN = 0.08;
+export const CPR_GONK_START_HZ = 140;
+export const CPR_GONK_END_HZ = 70;
+export const CPR_GONK_DURATION_MS = 300;
+export const CPR_GONK_GAIN = 0.16;
 // Balloon Pop pop (Richard, 2026-12-05): a short, sharp pop
 // when a balloon pops — a high note that drops fast and is
 // gone in a tenth of a second, clearly different from the
@@ -295,6 +308,12 @@ class AppSounds {
   private gazeboMusicKind: GazeboMusicKind | null = null;
   private gazeboMusicTimer: ReturnType<typeof setInterval> | null = null;
   private gazeboMusicTimeouts: ReturnType<typeof setTimeout>[] = [];
+  // CPR hum (Richard, 2026-12-05): the steady humming sound
+  // while the compressions are right. Kept here so starting
+  // it again while it is already playing does nothing, and
+  // stopping it always stops it.
+  private cprHum: { osc: OscillatorNode; gain: GainNode } | null = null;
+
   // Gazebo music volume (Richard, 2026-11-28): the visitor's
   // own slider in the gazebo, 0 to 0.4, default 0.22 — the same
   // pattern as the breathing exercise's calm-tone volume. The
@@ -346,6 +365,67 @@ class AppSounds {
     gain.connect(ctx.destination);
     osc.start(startAt);
     osc.stop(startAt + durationMs / 1000 + 0.05);
+  }
+
+  // CPR hum (Richard, 2026-12-05): a solid, humming sound
+  // while the compressions are right. A soft, steady sine
+  // that plays until it is stopped — start it on a correct
+  // compression, stop it on a gonk tap or when the 30
+  // seconds end. Starting it while it is already playing
+  // does nothing, so a run of correct taps does not stack
+  // hums on top of each other.
+  startCprHum(): void {
+    if (this.cprHum) return;
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(CPR_HUM_FREQUENCY_HZ, ctx.currentTime);
+    gain.gain.setValueAtTime(0, ctx.currentTime);
+    gain.gain.linearRampToValueAtTime(CPR_HUM_GAIN, ctx.currentTime + 0.1);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    this.cprHum = { osc, gain };
+  }
+
+  stopCprHum(): void {
+    const hum = this.cprHum;
+    this.cprHum = null;
+    if (!hum || !this.ctx) return;
+    try {
+      hum.gain.gain.cancelScheduledValues(this.ctx.currentTime);
+      hum.gain.gain.setValueAtTime(hum.gain.gain.value, this.ctx.currentTime);
+      hum.gain.gain.linearRampToValueAtTime(0.0001, this.ctx.currentTime + 0.2);
+      hum.osc.stop(this.ctx.currentTime + 0.3);
+    } catch {
+      // Already stopped — nothing to do.
+    }
+  }
+
+  isCprHumPlaying(): boolean {
+    return this.cprHum !== null;
+  }
+
+  // CPR gonk (Richard, 2026-12-05): a low thud, a gonk /
+  // bomp, when the compressions go too slow or too fast.
+  // One thud per wrong tap, clearly different from the hum.
+  playCprGonk(): void {
+    const ctx = this.ensureContext();
+    if (!ctx) return;
+    const startAt = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(CPR_GONK_START_HZ, startAt);
+    osc.frequency.exponentialRampToValueAtTime(CPR_GONK_END_HZ, startAt + CPR_GONK_DURATION_MS / 1000);
+    gain.gain.setValueAtTime(CPR_GONK_GAIN, startAt);
+    gain.gain.exponentialRampToValueAtTime(0.0001, startAt + CPR_GONK_DURATION_MS / 1000);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(startAt);
+    osc.stop(startAt + CPR_GONK_DURATION_MS / 1000 + 0.05);
   }
 
   // Warm up the audio engine from a tap, so a sound played later
@@ -590,6 +670,7 @@ class AppSounds {
   stopAll(): void {
     this.stopCalmTone();
     this.stopGazeboMusic();
+    this.stopCprHum();
   }
 }
 

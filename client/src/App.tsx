@@ -86,7 +86,7 @@ const CAT_LABEL: Record<Category, string> = {
 // including myMuse, whose award was removed 2026-11-29 (Richard):
 // no new My Muse points, but points already earned stay earned.
 type PointTab = "home" | "alcohol" | "smoking" | "gambling" | "drugs" | "codependency" | "food" | "screens" | "wellbeing" | "longevity" | "peace";
-type PointAction = "welcome" | "touch" | "field" | "quitDate" | "daySuccess" | "relapse" | "pause" | "plan" | "log" | "screening" | "slotLesson" | "phoneFree" | "checkin" | "screenOff" | "dailyCheckin" | "quietMoment" | "happyMoment" | "myMuse" | "share" | "ringToss" | "balloonPop" | "balloonBonus";
+type PointAction = "welcome" | "touch" | "field" | "quitDate" | "daySuccess" | "relapse" | "pause" | "plan" | "log" | "screening" | "slotLesson" | "phoneFree" | "checkin" | "screenOff" | "dailyCheckin" | "quietMoment" | "happyMoment" | "myMuse" | "share" | "ringToss" | "balloonPop" | "balloonBonus" | "cpr";
 type PointEvent = ApiResponse<typeof api, "getState">["pointEvents"][number];
 type DayMark = ApiResponse<typeof api, "getState">["dayMarks"][number];
 
@@ -127,6 +127,7 @@ const POINT_ACTION_LABEL: Record<PointAction, string> = {
   ringToss: "Saved someone in Ring Toss — Arcade",
   balloonPop: "Popped a balloon in Balloon Pop — Arcade",
   balloonBonus: "Finished a Balloon Pop screen in time — Arcade",
+  cpr: "Finished 30 seconds of CPR in the Arcade — Arcade",
 };
 
 type PointsApi = {
@@ -8155,7 +8156,8 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
           felt-card style as the garden, Cozy Room and Gazebo,
           right after them. It is not a new top tab — but there
           is a top Arcade button too, last in the nav after Muse,
-          same openArcade. CPR is next, no button for it yet.
+          same openArcade. CPR is a real game now (Richard,
+          2026-12-05: "we want to get our CPR game built").
           Verbiage (Richard, 2026-12-05): just "Pick a game,
           just for fun." — no "serious" talk, no count of games. */}
       <div className="mb-5">
@@ -8165,7 +8167,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
             The Arcade — just for fun
           </p>
           <p className="mt-2 text-lg font-bold leading-snug text-[#2e2117]">Pick a game, just for fun.</p>
-          <p className="mt-1 leading-relaxed text-[#6f5a44]">Ring Toss: someone is in the lake and needs a ring — tap the lake, toss the ring, save them. Balloon Pop: tap the balloons to pop them — one second per balloon. Each game pays its own points.</p>
+          <p className="mt-1 leading-relaxed text-[#6f5a44]">Ring Toss: someone is in the lake and needs a ring — tap the lake, toss the ring, save them. Balloon Pop: tap the balloons to pop them — one second per balloon. CPR: call 911, pick the right hands, push hard and fast for 30 seconds. Each game pays its own points.</p>
           <p className="mt-3 text-sm font-bold uppercase tracking-widest text-[#4a90b8]">Tap to open The Arcade →</p>
         </button>
       </div>
@@ -8391,6 +8393,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
               <li><strong>+10</strong> — on Home, for tapping the Happy Button when you notice you&apos;re happy — up to 8 a day (80 max). After that the button still works and the thermometer still fills, it just pays no more points that day.</li>
               <li><strong>+100</strong> — in the Arcade, for every person you save in Ring Toss — and +100 more for finishing a mission and getting to the next level. Up to 8 a day (800 max); after that the game still works and people still get saved, it just pays no more points that day.</li>
               <li><strong>+10</strong> — in the Arcade, for every balloon you pop in Balloon Pop — and +50 more for finishing a screen in time. You get one second per balloon. If the time runs out first, you keep the points for the balloons you popped, but no +50 bonus. Up to 40 pops (400 max) and 4 bonuses (200 max) a day, 600 max in all; after that the game still works and balloons still pop, it just pays no more points that day.</li>
+              <li><strong>+500</strong> — in the Arcade, for finishing 30 seconds of CPR the right way — call 911, right hands, 100 to 120 a minute, 2 inches deep. Up to 2 wins a day (1,000 max); after that the game still works, it just pays no more points that day.</li>
               <li><strong>+100</strong> — every time you share the app, for helping others find it. No limit — share as often as you like, each share pays 100.</li>
               <li><strong>−100</strong> — if you slip. A relapse is sadly a part of recovery for many people; log it honestly, hear us when we say <em>try again</em>, and notice — with all the points above, you're hopefully not starting at zero. Neither is your progress.</li>
             </ul>
@@ -9119,8 +9122,8 @@ export function App() {
               buttons, same blue as the big Home Arcade card.
               It is not a tab: one tap opens Home and opens
               the Arcade landing page — Ring Toss and Balloon
-              Pop, kept separate, "More games coming — CPR is
-              next" — the same openArcade as the Home card
+              Pop and CPR, kept separate — the same openArcade
+              as the Home card
               and the search results. No points for tapping it. */}
           <NavTabButton
             active={arcadeNavActive && tab === "home" && !siteMapOpen && !cozyRoomOpen}

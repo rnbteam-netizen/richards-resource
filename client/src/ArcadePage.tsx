@@ -1,18 +1,21 @@
 // The Arcade — just for fun (Richard, 2026-12-05).
 // A little landing page with a choice, not one game straight
-// away: Ring Toss, and Balloon Pop, kept separate, each with
-// its own button in here. CPR is next — coming soon, no button
-// for it yet. Same overlay pattern as the garden and the Cozy
-// Room, not a new top tab. No money, no ads, no account,
-// nothing to buy. Verbiage (Richard, 2026-12-05): just
+// away: Ring Toss, Balloon Pop, and CPR, kept separate, each
+// with its own button in here. CPR is a real game now
+// (Richard, 2026-12-05: "we want to get our CPR game
+// built") — the "CPR is coming" line is gone. Same overlay
+// pattern as the garden and the Cozy Room, not a new top
+// tab. No money, no ads, no account, nothing to buy.
+// Verbiage (Richard, 2026-12-05): just
 // "Pick a game, just for fun." — no "serious" talk, no count
 // of games.
 import { useState } from "react";
 import { RingTossGame } from "./RingTossGame";
 import { BalloonPopGame } from "./BalloonPopGame";
+import { CprGame } from "./CprGame";
 
 export function ArcadePage({ onGoHome }: { onGoHome: () => void }) {
-  const [game, setGame] = useState<"menu" | "ringToss" | "balloonPop">("menu");
+  const [game, setGame] = useState<"menu" | "ringToss" | "balloonPop" | "cpr">("menu");
 
   // Picking a game does NOT scroll to the window top (0, 0)
   // — that is the nav buttons, and Richard said Play Again
@@ -29,6 +32,9 @@ export function ArcadePage({ onGoHome }: { onGoHome: () => void }) {
   }
   if (game === "balloonPop") {
     return <BalloonPopGame onGoHome={onGoHome} onGoArcade={goMenu} />;
+  }
+  if (game === "cpr") {
+    return <CprGame onGoHome={onGoHome} onGoArcade={goMenu} />;
   }
 
   return (
@@ -61,7 +67,19 @@ export function ArcadePage({ onGoHome }: { onGoHome: () => void }) {
           </button>
         </div>
 
-        <p className="text-center text-sm text-[var(--dim)]">More games coming — CPR is next. No money, no ads, nothing to buy, just for fun.</p>
+        <div className="mb-5">
+          <button type="button" onClick={() => { setGame("cpr"); }} style={{ backgroundColor: "#e6f4e6", borderColor: "#6aa84f" }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-4 p-6 text-left">
+            <p className="flex items-center gap-3 font-display text-2xl font-black text-[#2e2117] sm:text-3xl">
+              <span aria-hidden="true">🫀</span>
+              CPR
+            </p>
+            <p className="mt-2 text-lg font-bold leading-snug text-[#2e2117]">Call 911, pick the right hand position, then push hard and fast for 30 seconds.</p>
+            <p className="mt-1 leading-relaxed text-[#6f5a44]">100 to 120 a minute, 2 inches deep — keep the hum going. Finish 30 seconds right and you win +500 points.</p>
+            <p className="mt-3 text-sm font-bold uppercase tracking-widest text-[#6aa84f]">Tap to play CPR →</p>
+          </button>
+        </div>
+
+        <p className="text-center text-sm text-[var(--dim)]">No money, no ads, nothing to buy, just for fun.</p>
 
         <button type="button" onClick={() => { onGoHome(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} className="mt-4 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-semibold text-[var(--text)]">
           ← Back to Home

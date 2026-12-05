@@ -8074,8 +8074,8 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
     setArcadeOpen(true);
     setFirstAidOpen(false);
   }, [arcadeRequest]);
-  // First Aid Basics (Richard, 2026-12-05): the vertical oval
-  // along the side of Feeling Unwell and Peace of Mind opens
+  // First Aid Basics (Richard, 2026-12-05): the horizontal
+  // button mixed in with the other tab buttons opens
   // this manual — a Home overlay, like the Arcade, not a new
   // top tab. Opened from search the same way as the Arcade,
   // once per request.
@@ -8296,41 +8296,39 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
             </p>
             <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">For the scroll that won't end. A quick check-in on time, sleep, and mood, a pause that starts at just 30 seconds for the doomscroll urge, and a phone-free plan for bedtime, meals, and the first hour of the day. Its job is to send you back to real life.</p>
           </button>
-          {/* First Aid Basics (Richard, 2026-12-05): a vertical
-              oval — First / Aid / Basics, stacked — along the
-              side of Feeling Unwell and Peace of Mind. The two
-              tab cards sit in a column on the left, the oval
-              stretches along their side on the right, so it is
-              found where those two sit, without crowding the
-              main flow. Tapping it opens the First Aid Basics
-              manual — an in-app page, like the Arcade, not a
-              new tab. Longevity keeps its place, just after
-              this row. */}
-          <div className="flex items-stretch gap-3">
-            <div className="min-w-0 flex-1 space-y-3">
-              <button type="button" onClick={() => onGo("wellbeing")} style={{ backgroundColor: TAB_PASTELS.wellbeing.inactiveBg, borderColor: TAB_PASTELS.wellbeing.border }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 p-4 text-left">
-                <p className="flex items-center gap-2 font-semibold text-[#2e2117]">
-                  <TabIcon id="wellbeing" size={24} />
-                  Feeling Unwell? Sad? Anxious?
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">Not an urge — just low, heavy, or worried. Take the same 2-week depression and anxiety check-ins doctors use (PHQ-9 and GAD-7) and get a score to bring to a real conversation.</p>
-              </button>
-              <button type="button" onClick={() => onGo("peace")} style={{ backgroundColor: TAB_PASTELS.peace.inactiveBg, borderColor: TAB_PASTELS.peace.border }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 p-4 text-left">
-                <p className="flex items-center gap-2 font-semibold text-[#2e2117]">
-                  <TabIcon id="peace" size={24} />
-                  Peace of Mind
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">A quiet corner: meditation, prayer, gratitude, and a mindfulness moment — generic, for any faith or none, always optional. Nothing saved, nothing required.</p>
-              </button>
-            </div>
-            <button type="button" onClick={() => { setFirstAidOpen(true); if (typeof window !== "undefined") window.scrollTo(0, 0); }} aria-label="First Aid Basics" style={{ backgroundColor: "#fde8e8", borderColor: "#b91c1c" }} className="felt-card felt-pressable w-24 shrink-0 rounded-[999px] border-4 px-2 py-6 text-center">
-              <span aria-hidden="true" className="block text-2xl text-[#b91c1c]">✚</span>
-              <span className="mt-1 block font-display text-lg font-black leading-tight text-[#2e2117]">First</span>
-              <span className="block font-display text-lg font-black leading-tight text-[#2e2117]">Aid</span>
-              <span className="block font-display text-lg font-black leading-tight text-[#2e2117]">Basics</span>
-              <span className="mt-2 block text-xs font-bold uppercase tracking-widest text-[#b91c1c]">Tap to open →</span>
-            </button>
-          </div>
+          {/* First Aid Basics (Richard, 2026-12-05, changed
+              2026-12-05): first a vertical oval along the side
+              of Feeling Unwell and Peace of Mind — but it did
+              not show at all, on either phone. Same bottleneck
+              as the CPR hand pictures: a flex row squeezes the
+              narrow side item to nothing. So now it is a
+              horizontal button, mixed in with the other tab
+              buttons, full width on its own row, right after
+              Peace of Mind and before Longevity. Tapping it
+              opens the First Aid Basics manual — an in-app
+              page, like the Arcade, not a new tab. */}
+          <button type="button" onClick={() => onGo("wellbeing")} style={{ backgroundColor: TAB_PASTELS.wellbeing.inactiveBg, borderColor: TAB_PASTELS.wellbeing.border }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 p-4 text-left">
+            <p className="flex items-center gap-2 font-semibold text-[#2e2117]">
+              <TabIcon id="wellbeing" size={24} />
+              Feeling Unwell? Sad? Anxious?
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">Not an urge — just low, heavy, or worried. Take the same 2-week depression and anxiety check-ins doctors use (PHQ-9 and GAD-7) and get a score to bring to a real conversation.</p>
+          </button>
+          <button type="button" onClick={() => onGo("peace")} style={{ backgroundColor: TAB_PASTELS.peace.inactiveBg, borderColor: TAB_PASTELS.peace.border }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 p-4 text-left">
+            <p className="flex items-center gap-2 font-semibold text-[#2e2117]">
+              <TabIcon id="peace" size={24} />
+              Peace of Mind
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">A quiet corner: meditation, prayer, gratitude, and a mindfulness moment — generic, for any faith or none, always optional. Nothing saved, nothing required.</p>
+          </button>
+          <button type="button" onClick={() => { setFirstAidOpen(true); if (typeof window !== "undefined") window.scrollTo(0, 0); }} aria-label="First Aid Basics" style={{ backgroundColor: "#fde8e8", borderColor: "#b91c1c" }} className="felt-card felt-pressable w-full shrink-0 rounded-[var(--radius)] border-2 p-4 text-left">
+            <p className="flex items-center gap-2 font-semibold text-[#2e2117]">
+              <span aria-hidden="true" className="text-xl text-[#b91c1c]">✚</span>
+              First Aid Basics
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-[#6f5a44]">The A B Cs — airway, breathing, circulation — plus what to do for drowning, choking, and CPR.</p>
+            <p className="mt-3 text-sm font-bold uppercase tracking-widest text-[#b91c1c]">Tap to open →</p>
+          </button>
           <button type="button" onClick={() => onGo("longevity")} style={{ backgroundColor: TAB_PASTELS.longevity.inactiveBg, borderColor: TAB_PASTELS.longevity.border }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 p-4 text-left">
             <p className="flex items-center gap-2 font-semibold text-[#2e2117]">
               <TabIcon id="longevity" size={24} />

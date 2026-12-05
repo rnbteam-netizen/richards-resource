@@ -1,12 +1,15 @@
-// First Aid Basics (Richard, 2026-12-05): "How about a
-// vertical oval. Three word / First / Aid / Basics / and place
-// it along the sides of feeling unwell and peace of mind?" —
-// confirmed "Exactly". The oval opens a basic first aid
-// manual, in the app, not a new tab: the A B Cs, drowning,
-// choking, and CPR, tying together what is already in the
-// Arcade. Source-level tests: the checks run on the visible
-// JSX, not on the code comments that record Richard's
-// instruction.
+// First Aid Basics (Richard, 2026-12-05): first "a vertical
+// oval. Three word / First / Aid / Basics / and place it along
+// the sides of feeling unwell and peace of mind?" — confirmed
+// "Exactly". But the oval did not show at all, on either phone:
+// the flex row squeezed it to nothing, the same bottleneck as
+// the CPR hand pictures. So (Richard, 2026-12-05) it is now a
+// horizontal button, mixed in with the other tab buttons. The
+// button opens a basic first aid manual, in the app, not a new
+// tab: the A B Cs, drowning, choking, and CPR, tying together
+// what is already in the Arcade. Source-level tests: the checks
+// run on the visible JSX, not on the code comments that record
+// Richard's instruction.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -34,30 +37,42 @@ const AHA_2025_URL = "https://international.heart.org/en/news-and-events/2025/oc
 
 const manualJsx = manual.slice(manual.indexOf("export function FirstAidBasicsPage"));
 
-test("The First Aid Basics button is a vertical oval, with First / Aid / Basics stacked", () => {
+test("The First Aid Basics button is horizontal, on one line, full width on its own row", () => {
   assert.ok(home.includes('aria-label="First Aid Basics"'), "the button must be labelled First Aid Basics");
-  assert.ok(home.includes("rounded-[999px]"), "the button must be a vertical oval, not a rectangle card");
+  const start = home.indexOf('aria-label="First Aid Basics"');
+  const button = home.slice(start, home.indexOf("</button>", start));
   assert.ok(
-    home.includes(">First</span>") && home.includes(">Aid</span>") && home.includes(">Basics</span>"),
-    "the three words must be stacked, one per line",
+    button.includes("First Aid Basics"),
+    "the label must read 'First Aid Basics' on one line",
   );
-  assert.ok(home.includes("setFirstAidOpen(true)"), "tapping the oval must open the manual");
+  assert.ok(!button.includes(">First</span>"), "the words must not be stacked, one per line");
+  assert.ok(!button.includes("rounded-[999px]"), "the button must not be a vertical oval");
+  assert.ok(!button.includes("w-24"), "the button must not be a narrow side column");
+  assert.ok(button.includes("w-full"), "the button must be full width");
+  assert.ok(button.includes("shrink-0"), "the button must not be shrinkable to nothing");
+  assert.ok(button.includes("✚"), "the button must carry the ✚ mark");
+  assert.ok(
+    button.includes("The A B Cs"),
+    "the button must say what the manual covers",
+  );
+  assert.ok(home.includes("setFirstAidOpen(true)"), "tapping the button must open the manual");
 });
 
-test("The oval sits along the side of Feeling Unwell and Peace of Mind", () => {
-  const row = home.indexOf("flex items-stretch gap-3");
-  assert.ok(row > 0, "Feeling Unwell and Peace of Mind must sit in a row with the oval alongside");
-  const wellbeing = home.indexOf('onClick={() => onGo("wellbeing")}', row);
-  const peace = home.indexOf('onClick={() => onGo("peace")}', row);
-  const oval = home.indexOf('aria-label="First Aid Basics"', row);
-  const longevity = home.indexOf('onClick={() => onGo("longevity")}', row);
-  assert.ok(wellbeing > row, "Feeling Unwell must be in the row");
-  assert.ok(peace > wellbeing, "Peace of Mind must be in the row, with Feeling Unwell");
-  assert.ok(oval > peace, "the oval must sit along the side of both cards");
-  assert.ok(longevity > oval, "Longevity must keep its place, just after the row");
+test("The button sits mixed in with the other tab buttons, on its own row", () => {
+  // No flex row squeezing a side item: the only such row was
+  // the one that held the oval beside Feeling Unwell / Peace
+  // of Mind, and it must be gone from the tabs list.
+  assert.ok(!home.includes("flex items-stretch gap-3"), "no flex row must squeeze the First Aid button");
+  const wellbeing = home.indexOf('onClick={() => onGo("wellbeing")}');
+  const peace = home.indexOf('onClick={() => onGo("peace")}');
+  const firstAid = home.indexOf('aria-label="First Aid Basics"');
+  const longevity = home.indexOf('onClick={() => onGo("longevity")}', firstAid);
+  assert.ok(wellbeing > 0 && peace > wellbeing, "Feeling Unwell and Peace of Mind must be in the tabs list");
+  assert.ok(firstAid > peace, "First Aid Basics must come after Peace of Mind");
+  assert.ok(longevity > firstAid, "Longevity must keep its place, just after First Aid Basics");
 });
 
-test("Tapping the oval opens the First Aid Basics manual, in the app", () => {
+test("Tapping the button opens the First Aid Basics manual, in the app", () => {
   assert.ok(
     home.includes("const [firstAidOpen, setFirstAidOpen] = useState(false)"),
     "the manual must start closed",

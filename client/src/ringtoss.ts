@@ -9,8 +9,11 @@
 // want the ring to land. That is the aim. The ring takes a moment
 // to fly there, and the person keeps moving while it flies — so
 // you have to lead them, and tap at the right moment. That is the
-// timing. A person farther away is smaller, the ring flies longer,
-// and the window to hit them is smaller. That is the distance.
+// timing. A person farther away is smaller and the ring flies
+// longer — that is the distance. The window to hit them does NOT
+// get smaller as you go up: Richard found level 2+ too picky
+// (2026-12-05), so the window is bigger on level 2 and up, to
+// make up for the faster drift and longer flight.
 //
 // The person is IN the water (Richard, 2026-12-05, voice call):
 // the swimmer's figure is centred on swimmerY, in the water,
@@ -39,7 +42,15 @@ export type RingTossLevel = {
   distance: RingTossDistance;
   /** How many rings you get this level — fewer as it gets harder. */
   rings: number;
-  /** Hit window, in percent of the lake width. Smaller is harder. */
+  /** Hit window, in percent of the lake width. Level 1 is 9,
+   *  exactly as before (Richard confirmed 2026-12-05: level 1
+   *  stays as it is). Level 2 and up are BIGGER on purpose:
+   *  11 on level 2 (was 7, about half as big again) and 10 on
+   *  level 3 and up (was 5, double) — Richard found level 2+
+   *  a wee bit too picky for accuracy, so a ring landing close
+   *  to the person now counts as a save. The levels still get
+   *  harder — faster drift, farther away, more people, fewer
+   *  rings — but not by shrinking the window any more. */
   hitRadius: number;
   /** How long a thrown ring takes to fly, in milliseconds. */
   flightMs: number;
@@ -54,8 +65,11 @@ export type RingTossLevel = {
  *  and so on — you have to complete the mission to advance to the next
  *  one. People top out at 5 in the water at once (a phone lake only
  *  holds so many), but the speed keeps rising and the rings stay few,
- *  so it keeps getting harder after that too. No boats (Richard,
- *  2026-12-05, voice call): level 2 is just two people in the
+ *  so it keeps getting harder after that too. The hit window does NOT
+ *  shrink any more: level 1 stays at 9, level 2 is 11 and level 3+
+ *  is 10 (Richard, 2026-12-05: level 2+ was a wee bit too picky,
+ *  make it easier — a ring landing close to the person counts).
+ *  No boats (Richard, 2026-12-05, voice call): level 2 is just two people in the
  *  water, level 3 is three people in the water — no canoe, no
  *  rowboat, keep it simple. */
 export function levelConfig(level: number): RingTossLevel {
@@ -67,7 +81,7 @@ export function levelConfig(level: number): RingTossLevel {
     speed: 5 + l * 2.5,
     distance,
     rings: Math.max(3, 6 - l),
-    hitRadius: distance === "near" ? 9 : distance === "mid" ? 7 : 5,
+    hitRadius: distance === "near" ? 9 : distance === "mid" ? 11 : 10,
     flightMs: distance === "near" ? 450 : distance === "mid" ? 650 : 850,
     swimmerY: distance === "near" ? 62 : distance === "mid" ? 52 : 42,
   };
@@ -124,7 +138,10 @@ export type RingTossThrow = {
  *  raised arms and shoulders — the whole figure, not just its
  *  middle. That was the bug Richard found (2026-12-05): the
  *  old window was centred above the figure you actually saw,
- *  and too short, so a tap right on the person missed. */
+ *  and too short, so a tap right on the person missed. On
+ *  level 2 and up the window is wider still (11 / 10, not
+ *  7 / 5) — a ring landing close to the person counts as a
+ *  save, because Richard found level 2+ a wee bit too picky. */
 export function tossHits(t: RingTossThrow): boolean {
   const landingX = swimmerAtLanding(t.swimmerX, t.level.speed, t.direction, t.level.flightMs);
   const dx = t.aimX - landingX;

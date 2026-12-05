@@ -20,7 +20,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { levelConfig, missionBonusPoints, swimmerAtLanding, tossHits, RING_TOSS_POINTS, RING_TOSS_DAILY_CAP } from "../client/src/ringtoss.ts";
 
-test("levels grow: more people, faster, farther, fewer rings", () => {
+test("levels grow: more people, faster, farther, fewer rings — with a bigger, more forgiving window on level 2+", () => {
   const l1 = levelConfig(1);
   const l2 = levelConfig(2);
   const l3 = levelConfig(3);
@@ -32,7 +32,15 @@ test("levels grow: more people, faster, farther, fewer rings", () => {
   assert.ok(l1.speed < l2.speed && l2.speed < l3.speed && l3.speed < l4.speed, "swimmers get faster every level");
   assert.ok(l1.swimmerY > l2.swimmerY && l2.swimmerY > l3.swimmerY, "people get farther away every level");
   assert.ok(l1.rings > l2.rings && l2.rings > l3.rings, "rings get fewer every level");
-  assert.ok(l1.hitRadius > l2.hitRadius && l2.hitRadius > l3.hitRadius, "the ring's window gets smaller every level");
+  // The window does NOT shrink any more (Richard, 2026-12-05:
+  // level 2+ was a wee bit too picky). Level 1 stays at 9;
+  // level 2 is bigger (11) and level 3+ is bigger too (10) —
+  // the levels still get harder through speed, distance,
+  // more people and fewer rings, not through a smaller window.
+  assert.equal(l1.hitRadius, 9, "level 1 hit window is unchanged");
+  assert.equal(l2.hitRadius, 11, "level 2 window is bigger — about half as big again");
+  assert.equal(l3.hitRadius, 10, "level 3 window is bigger — double the old 5");
+  assert.equal(l4.hitRadius, 10, "level 4+ keeps the bigger window");
   assert.ok(l1.flightMs < l2.flightMs && l2.flightMs < l3.flightMs, "the ring takes longer to reach farther people");
 });
 
@@ -105,14 +113,83 @@ test("timing counts: a swimmer who drifted away by landing time is missed", () =
   assert.equal(tossHits({ aimX: 50, aimY: cfg.swimmerY, swimmerX: 80, direction: 1, level: cfg }), false);
 });
 
-test("distance counts: the same near-miss is a hit up close, a miss far away", () => {
+test("level 1 hit window is unchanged: a direct hit still saves, and 9 is the radius", () => {
+  const cfg = levelConfig(1);
+  assert.equal(cfg.hitRadius, 9);
+  const landingX = swimmerAtLanding(50, cfg.speed, 1, cfg.flightMs);
+  assert.equal(
+    tossHits({ aimX: landingX, aimY: cfg.swimmerY, swimmerX: 50, direction: 1, level: cfg }),
+    true,
+    "a tap right on the person on level 1 must still save them",
+  );
+});
+
+test("level 2+ is more forgiving: a near-miss that used to miss now saves", () => {
+  // Level 2: speed 10%/s, flight 650 ms, so a swimmer starting
+  // at 50 drifts to 56.5 by landing time. Aim 9 points past
+  // them: inside the new radius of 11, outside the old 7.
+  const cfg2 = levelConfig(2);
+  const landing2 = swimmerAtLanding(50, cfg2.speed, 1, cfg2.flightMs);
+  assert.equal(landing2, 56.5);
+  assert.equal(
+    tossHits({ aimX: landing2 + 9, aimY: cfg2.swimmerY, swimmerX: 50, direction: 1, level: cfg2 }),
+    true,
+    "a ring landing 9 points off the person on level 2 now counts — it missed with the old window of 7",
+  );
+  // Same, up and down: aim 14 points below the centre — inside
+  // the new tall window (11 x 1.6 = 17.6), outside the old one
+  // (7 x 1.6 = 11.2).
+  assert.equal(
+    tossHits({ aimX: landing2, aimY: cfg2.swimmerY + 14, swimmerX: 50, direction: 1, level: cfg2 }),
+    true,
+    "a ring landing close below the person on level 2 now counts",
+  );
+  // Level 3: speed 12.5%/s, flight 850 ms, so a swimmer starting
+  // at 50 drifts to 60.625. Aim 8 points past them: inside the
+  // new radius of 10, outside the old 5.
+  const cfg3 = levelConfig(3);
+  const landing3 = swimmerAtLanding(50, cfg3.speed, 1, cfg3.flightMs);
+  assert.equal(landing3, 60.625);
+  assert.equal(
+    tossHits({ aimX: landing3 + 8, aimY: cfg3.swimmerY, swimmerX: 50, direction: 1, level: cfg3 }),
+    true,
+    "a ring landing 8 points off the person on level 3 now counts — it missed with the old window of 5",
+  );
+});
+
+test("a far miss still misses on level 2+, even with the bigger window", () => {
+  const cfg2 = levelConfig(2);
+  const landing2 = swimmerAtLanding(50, cfg2.speed, 1, cfg2.flightMs);
+  assert.equal(
+    tossHits({ aimX: landing2 + 20, aimY: cfg2.swimmerY, swimmerX: 50, direction: 1, level: cfg2 }),
+    false,
+    "20 points off on level 2 is still a miss",
+  );
+  assert.equal(
+    tossHits({ aimX: landing2, aimY: 5, swimmerX: 50, direction: 1, level: cfg2 }),
+    false,
+    "a tap up in the sky on level 2 is still a miss",
+  );
+  const cfg3 = levelConfig(3);
+  const landing3 = swimmerAtLanding(50, cfg3.speed, 1, cfg3.flightMs);
+  assert.equal(
+    tossHits({ aimX: landing3 + 20, aimY: cfg3.swimmerY, swimmerX: 50, direction: 1, level: cfg3 }),
+    false,
+    "20 points off on level 3 is still a miss",
+  );
+});
+
+test("distance counts: a small near-miss saves on level 1 and on level 3 now — a big miss still misses far away", () => {
   const near = levelConfig(1);
   const far = levelConfig(3);
   // Aim 5 points off, at the swimmer's height: inside level 1's
-  // window, outside level 3's smaller window (and the farther
-  // swimmer has drifted further while the ring flew).
+  // window — and now inside level 3's bigger window too, where
+  // it used to miss with the old radius of 5.
   assert.equal(tossHits({ aimX: 55, aimY: near.swimmerY, swimmerX: 50, direction: 1, level: near }), true);
-  assert.equal(tossHits({ aimX: 55, aimY: far.swimmerY, swimmerX: 50, direction: 1, level: far }), false);
+  assert.equal(tossHits({ aimX: 55, aimY: far.swimmerY, swimmerX: 50, direction: 1, level: far }), true);
+  // But a big miss far away still misses: about 15 points past
+  // where the level 3 swimmer lands (60.625), at their height.
+  assert.equal(tossHits({ aimX: 76, aimY: far.swimmerY, swimmerX: 50, direction: 1, level: far }), false);
 });
 
 test("swimmers bounce off the banks instead of leaving the lake", () => {

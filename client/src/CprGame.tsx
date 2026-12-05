@@ -313,7 +313,7 @@ export function CprGame({ onGoHome, onGoArcade }: { onGoHome: () => void; onGoAr
           <div className="mt-4">
             <p className="text-center font-display text-xl font-black text-[#2e2117]">Step 2 — Pick the right hand position</p>
             <p className="mt-1 text-center leading-relaxed text-[var(--text)]">
-              Three pictures — pick the correct one. If you pick the wrong one, you do not go any further — you get a try again.
+              Pick the correct one. If you pick the wrong one, you do not go any further — you get a try again.
               {handTries > 0 ? ` Tries so far: ${handTries}.` : ""}
             </p>
             <div className="mt-3 space-y-3">

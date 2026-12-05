@@ -93,6 +93,18 @@ test("The hand choice: three positions, only the centre one is right, wrong does
   assert.ok(gameJsx.includes("If you pick the wrong one, you do not go any further"), "the game must say a wrong pick does not go any further");
   assert.ok(gameJsx.includes("you get a try again"), "a wrong pick must give a try again");
   assert.ok(gameJsx.includes("Tries so far"), "wrong picks must be counted so the player can see them");
+  // Richard, 2026-12-05: "No hand pics. We can just remove
+  // the phrase choose the correct pic" — the hand choice must
+  // not claim there are pictures to pick from.
+  assert.ok(!gameJsx.includes("Three pictures"), "the hand choice must not say 'Three pictures'");
+  const step2At = gameJsx.indexOf("Step 2 — Pick the right hand position");
+  const step2HeadingEnd = gameJsx.indexOf("</p>", step2At);
+  const step2ParaAt = gameJsx.indexOf("<p", step2HeadingEnd);
+  const step2ParaEnd = gameJsx.indexOf("</p>", step2ParaAt);
+  const step2Para = gameJsx.slice(step2ParaAt, step2ParaEnd);
+  assert.ok(step2Para.includes("Pick the correct one."), "the hand choice must still say to pick the correct one");
+  assert.ok(!step2Para.toLowerCase().includes("picture"), "the hand choice must not mention pictures");
+  assert.ok(!/\bpic\b/i.test(step2Para), "the hand choice must not mention a pic");
 });
 
 test("Each hand choice has a picture — a diagram of the hands, arms, elbows and shoulders, not just text", () => {

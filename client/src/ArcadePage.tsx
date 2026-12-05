@@ -1,11 +1,12 @@
 // The Arcade — just for fun (Richard, 2026-12-05).
-// The app is kind of serious most of it, so the Arcade is a
-// little landing page with a choice, not one game straight
+// A little landing page with a choice, not one game straight
 // away: Ring Toss, and Balloon Pop, kept separate, each with
 // its own button in here. CPR is next — coming soon, no button
 // for it yet. Same overlay pattern as the garden and the Cozy
 // Room, not a new top tab. No money, no ads, no account,
-// nothing to buy.
+// nothing to buy. Verbiage (Richard, 2026-12-05): just
+// "Pick a game, just for fun." — no "serious" talk, no count
+// of games.
 import { useState } from "react";
 import { RingTossGame } from "./RingTossGame";
 import { BalloonPopGame } from "./BalloonPopGame";
@@ -34,11 +35,7 @@ export function ArcadePage({ onGoHome }: { onGoHome: () => void }) {
     <div>
       <p className="mb-3 text-center font-display text-xl font-bold text-[var(--accent)]">The Arcade — just for fun</p>
       <div className="felt-card rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--surface)] p-5" role="region" aria-label="The Arcade — choose a game">
-        <h2 className="font-display text-2xl font-black text-[#2e2117]">Pick a game — just for fun</h2>
-        <p className="mt-2 leading-relaxed text-[var(--text)]">
-          The app is kind of serious most of it, so here is a little fun. Two games so far, kept separate —
-          pick one, play it, and come back here any time to try the other.
-        </p>
+        <h2 className="font-display text-2xl font-black text-[#2e2117]">Pick a game, just for fun.</h2>
 
         <div className="mb-5 mt-4">
           <button type="button" onClick={() => { setGame("ringToss"); }} style={{ backgroundColor: "#dceef7", borderColor: "#4a90b8" }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-4 p-6 text-left">
@@ -47,7 +44,7 @@ export function ArcadePage({ onGoHome }: { onGoHome: () => void }) {
               Ring Toss
             </p>
             <p className="mt-2 text-lg font-bold leading-snug text-[#2e2117]">Someone is in the lake and needs a ring. Tap the lake, toss the ring, save them.</p>
-            <p className="mt-1 leading-relaxed text-[#6f5a44]">One person swimming along, then two in a canoe that tipped over, then three in a sinking rowboat — each level harder, each rescue worth +100 points.</p>
+            <p className="mt-1 leading-relaxed text-[#6f5a44]">One person in the water, then two, then three — each level harder, each rescue worth +100 points.</p>
             <p className="mt-3 text-sm font-bold uppercase tracking-widest text-[#4a90b8]">Tap to play Ring Toss →</p>
           </button>
         </div>
@@ -58,8 +55,8 @@ export function ArcadePage({ onGoHome }: { onGoHome: () => void }) {
               <span aria-hidden="true">🎈</span>
               Balloon Pop
             </p>
-            <p className="mt-2 text-lg font-bold leading-snug text-[#2e2117]">Balloons float on the screen — tap them to pop them, before the time runs out.</p>
-            <p className="mt-1 leading-relaxed text-[#6f5a44]">Start with 5 balloons and 5 seconds, then 8, then 12, then 18, then 30 — the last screen — same 5 seconds every screen. Each balloon is +10 points, and finishing a screen pays a +50 bonus.</p>
+            <p className="mt-2 text-lg font-bold leading-snug text-[#2e2117]">Balloons float on the screen and you tap them to pop them. Or use your cursor. You get one second per balloon. Period.</p>
+            <p className="mt-1 leading-relaxed text-[#6f5a44]">Start with 5 balloons, then 8, then 12, then 18, then 30 — the last screen. Each balloon is +10 points, and finishing a screen pays a +50 bonus.</p>
             <p className="mt-3 text-sm font-bold uppercase tracking-widest text-[#c95a8a]">Tap to play Balloon Pop →</p>
           </button>
         </div>

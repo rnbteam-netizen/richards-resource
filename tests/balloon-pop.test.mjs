@@ -1,12 +1,14 @@
 // Arcade Balloon Pop (Richard, 2026-12-05): balloons float
-// on the screen, tap them to pop them. Start with 5 balloons
-// and 5 seconds a screen; pop them all in time and the next
-// screen has more balloons — 8, then 12, then 18, then 30, and
-// screen 5 (30 balloons) is the last screen — with the same 5
-// seconds. +10 points per balloon, +50 bonus for finishing a
-// screen in time; if the time runs out first, no +50 bonus —
-// only the points for the balloons already popped. Play again
-// / start over after a timeout and after finishing a run.
+// on the screen, tap them to pop them. One second per balloon
+// (Richard, 2026-12-05, voice call: "You get one second per
+// balloon. Period.") — screen 1 is 5 balloons, so 5 seconds;
+// screen 2 is 8 balloons, so 8 seconds; then 12, 18, and 30
+// seconds for screens 3, 4 and 5, and screen 5 (30 balloons)
+// is the last screen. +10 points per balloon, +50 bonus for
+// finishing a screen in time; if the time runs out first, no
+// +50 bonus — only the points for the balloons already popped.
+// Play again / start over after a timeout and after finishing
+// a run.
 // Runs against the real game logic in client/src/balloonpop.ts —
 // Node 24 strips the types on import, so this is the actual code,
 // not a mirror.
@@ -22,11 +24,12 @@ import {
   isTimedOut,
   popPoints,
   screenBalloonCount,
+  screenSeconds,
   screenTotalPoints,
   timeLeftSeconds,
   BALLOON_POP_POINTS,
   BALLOON_POP_BONUS_POINTS,
-  BALLOON_POP_SCREEN_SECONDS,
+  BALLOON_POP_SECONDS_PER_BALLOON,
   BALLOON_POP_DAILY_CAP_POPS,
   BALLOON_POP_DAILY_CAP_BONUSES,
 } from "../client/src/balloonpop.ts";
@@ -47,16 +50,26 @@ test("screens: 5, then 8, then 12, then 18, then 30 — and screen 5 is the last
   assert.equal(screenTotalPoints(30), 350);
 });
 
-test("time: 5 seconds a screen, the same every screen", () => {
-  assert.equal(BALLOON_POP_SCREEN_SECONDS, 5);
-  assert.equal(timeLeftSeconds(0), 5);
-  assert.equal(timeLeftSeconds(2), 3);
-  assert.equal(timeLeftSeconds(4), 1);
-  assert.equal(timeLeftSeconds(5), 0);
-  assert.equal(timeLeftSeconds(99), 0);
-  assert.equal(isTimedOut(4), false);
-  assert.equal(isTimedOut(5), true);
-  assert.equal(isTimedOut(6), true);
+test("time: one second per balloon — 5, 8, 12, 18, then 30 seconds a screen", () => {
+  assert.equal(BALLOON_POP_SECONDS_PER_BALLOON, 1);
+  assert.equal(screenSeconds(5), 5);
+  assert.equal(screenSeconds(8), 8);
+  assert.equal(screenSeconds(12), 12);
+  assert.equal(screenSeconds(18), 18);
+  assert.equal(screenSeconds(30), 30);
+  assert.equal(timeLeftSeconds(0, 5), 5);
+  assert.equal(timeLeftSeconds(2, 5), 3);
+  assert.equal(timeLeftSeconds(4, 5), 1);
+  assert.equal(timeLeftSeconds(5, 5), 0);
+  assert.equal(timeLeftSeconds(99, 5), 0);
+  assert.equal(timeLeftSeconds(0, 30), 30);
+  assert.equal(timeLeftSeconds(29, 30), 1);
+  assert.equal(timeLeftSeconds(30, 30), 0);
+  assert.equal(isTimedOut(4, 5), false);
+  assert.equal(isTimedOut(5, 5), true);
+  assert.equal(isTimedOut(6, 5), true);
+  assert.equal(isTimedOut(29, 30), false);
+  assert.equal(isTimedOut(30, 30), true);
 });
 
 test("points: +10 a balloon, +50 for finishing a screen in time", () => {
@@ -85,7 +98,7 @@ test("timeout: no bonus — only the points for the balloons already popped", ()
   // and no +50 bonus, because the screen was not finished.
   const popped = 4;
   const count = 5;
-  assert.equal(isTimedOut(5), true);
+  assert.equal(isTimedOut(5, count), true);
   assert.equal(isScreenComplete(popped, count), false);
   assert.equal(popPoints(popped), 40);
   // Finished in time, the same 5 balloons pay the bonus too.

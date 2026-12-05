@@ -236,13 +236,21 @@ export function gazeboMusicVoice(kind: GazeboMusicKind): { type: OscillatorType;
   return { type: "sine", gain: 0.06 };
 }
 
-export type HappySoundKind = "tap" | "bell";
+export type HappySoundKind = "tap" | "bell" | "buzz";
 export const HAPPY_TAP_FREQUENCY_HZ = 660;
 export const HAPPY_TAP_DURATION_MS = 350;
 export const HAPPY_TAP_GAIN = 0.12;
 export const HAPPY_BELL_FREQUENCIES_HZ: [number, number, number] = [1046, 1568, 2093];
 export const HAPPY_BELL_DURATION_MS = 1200;
 export const HAPPY_BELL_GAIN = 0.14;
+// Ring Toss miss (Richard, 2026-12-05, voice call): a little
+// buzz when a thrown ring does not save anyone — low, falling,
+// clearly different from the tap and the save bell, so the
+// player knows the ring went out and missed.
+export const HAPPY_BUZZ_START_HZ = 180;
+export const HAPPY_BUZZ_END_HZ = 90;
+export const HAPPY_BUZZ_DURATION_MS = 350;
+export const HAPPY_BUZZ_GAIN = 0.14;
 
 type ToneNodes = {
   left: OscillatorNode;
@@ -349,7 +357,11 @@ class AppSounds {
   // whatever the thermometer shows. It takes no fill level, so it
   // cannot rise: a moment, not a degree. The bell rings only when
   // a thermometer fills — one strike, fundamental plus harmonics,
-  // ringing together. Both are Web Audio, tap-only, off by default
+  // ringing together. The buzz (Richard, 2026-12-05, voice call)
+  // is the Ring Toss miss sound — a low note that falls as it
+  // fades, clearly different from the tap and the bell, so a
+  // thrown ring that saves nobody still makes a sound. Both are
+  // Web Audio, tap-only, off by default
   // (the caller guards them with its own toggle, like the slot
   // sounds); the calm tones above are untouched.
   playHappySound(kind: HappySoundKind): void {
@@ -357,6 +369,24 @@ class AppSounds {
       this.playTone(HAPPY_BELL_FREQUENCIES_HZ[0], HAPPY_BELL_DURATION_MS, "sine", HAPPY_BELL_GAIN);
       this.playTone(HAPPY_BELL_FREQUENCIES_HZ[1], 1000, "sine", 0.07);
       this.playTone(HAPPY_BELL_FREQUENCIES_HZ[2], 800, "sine", 0.04);
+      return;
+    }
+    if (kind === "buzz") {
+      // A low note that falls as it fades — the miss sound.
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      const startAt = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(HAPPY_BUZZ_START_HZ, startAt);
+      osc.frequency.exponentialRampToValueAtTime(HAPPY_BUZZ_END_HZ, startAt + HAPPY_BUZZ_DURATION_MS / 1000);
+      gain.gain.setValueAtTime(HAPPY_BUZZ_GAIN, startAt);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + HAPPY_BUZZ_DURATION_MS / 1000);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startAt);
+      osc.stop(startAt + HAPPY_BUZZ_DURATION_MS / 1000 + 0.05);
       return;
     }
     this.playTone(HAPPY_TAP_FREQUENCY_HZ, HAPPY_TAP_DURATION_MS, "sine", HAPPY_TAP_GAIN);

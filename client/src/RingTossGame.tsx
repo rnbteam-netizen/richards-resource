@@ -8,20 +8,19 @@
 // more people, fewer rings, and more points for finishing each
 // mission (+100 per rescue, plus a flat +100 mission bonus for
 // finishing the level and getting to the next one, Richard,
-// 2026-12-05). No choppy water — Richard said that seems kind of
-// hard to simulate, so it is skipped on purpose. No money, no ads,
-// no account, nothing to buy. Ring-toss points are capped at 8
-// scored awards a day (800 max), like the Happy Button — the
-// server decides, so a rescue after the cap still saves the
-// person, it just pays no more points that day.
-// The spirit, Richard's words: the irony is that it is them in
-// the water and they are saving themselves — every ring you land
-// is practice for saving yourself, too. Fun and hopeful, never
-// dark or serious.
+// 2026-12-05). No boats (Richard, 2026-12-05, voice call): level
+// 2 is just two people in the water, level 3 is three people in
+// the water — no canoe, no rowboat. No choppy water — Richard said
+// that seems kind of hard to simulate, so it is skipped on purpose.
+// No money, no ads, no account, nothing to buy. Ring-toss points
+// are capped at 8 scored awards a day (800 max), like the Happy
+// Button — the server decides, so a rescue after the cap still
+// saves the person, it just pays no more points that day.
+// Keep it simple — no long explanation, people can figure it out.
 import { useEffect, useRef, useState } from "react";
 import { usePoints, localDay } from "./App";
 import { sounds } from "./sound";
-import { canoeDriftX, levelConfig, missionBonusPoints, rowboatSink, swimmerAtLanding, tossHits, RING_TOSS_POINTS, type RingTossLevel } from "./ringtoss";
+import { levelConfig, missionBonusPoints, swimmerAtLanding, tossHits, RING_TOSS_POINTS, type RingTossLevel } from "./ringtoss";
 import ringTossLake from "./assets/ring-toss-lake.webp";
 
 type Swimmer = {
@@ -68,10 +67,13 @@ export function LifeRing({ size = 64, label = "Richard's Resource life ring" }: 
 
 /** A person in the water, waving for help — head, shoulders and
  *  raised arms above the water, drawn to look like a real person
- *  rather than a cartoon face. */
+ *  rather than a cartoon face. The figure is centred on its
+ *  spot in the water, with a water line across its chest, so
+ *  the person reads as IN the water, not standing on the bank
+ *  or running along the bottom of the screen. */
 function SwimmerFigure({ shirt, saved }: { shirt: string; saved: boolean }) {
   return (
-    <div className="flex flex-col items-center" aria-hidden="true">
+    <div className="relative flex flex-col items-center" aria-hidden="true">
       {saved ? (
         <span className="mb-1 rounded-full bg-white/90 px-2 py-0.5 text-xs font-bold text-[var(--text)]">Saved! ✓</span>
       ) : (
@@ -90,47 +92,9 @@ function SwimmerFigure({ shirt, saved }: { shirt: string; saved: boolean }) {
         <circle cx="30" cy="27" r="1.4" fill="#2e2117" />
         <path d="M22 32 Q26 35 30 32" stroke="#2e2117" strokeWidth="1.4" fill="none" strokeLinecap="round" />
       </svg>
-      {/* Water line over the bottom of the figure. */}
-      <div className="-mt-3 h-3 w-16 rounded-full bg-[#7fb8dd]/80" />
+      {/* Water line across the chest — the person is in the water. */}
+      <div className="absolute bottom-1 left-1/2 h-3 w-16 -translate-x-1/2 rounded-full bg-[#7fb8dd]/85" />
     </div>
-  );
-}
-
-/** The boat in the water with the people — as Richard described
- *  it: level 2 is a canoe that tipped over, level 3 is a rowboat
- *  filling up with water and sinking. Simple, clear shapes, fun
- *  and hopeful — the people are waving and smiling, and help is
- *  coming. `sink` is 0 (afloat) to 1 (sunk as far as it goes, about
- *  half under, still visible) and only the rowboat uses it. */
-function BoatFigure({ boat, sink = 0 }: { boat: "canoe" | "rowboat"; sink?: number }) {
-  if (boat === "canoe") {
-    return (
-      <svg width="120" height="52" viewBox="0 0 120 52" role="img" aria-label="A canoe, tipped over and floating away">
-        <g transform="rotate(-24 60 26)">
-          {/* Long narrow canoe hull, one end dipped. */}
-          <path d="M6 22 Q60 44 114 22 L108 14 Q60 32 12 14 Z" fill="#8a5a2b" stroke="#5b4632" strokeWidth="2" />
-          <path d="M6 22 Q60 44 114 22" fill="none" stroke="#e8b98a" strokeWidth="3" />
-          <rect x="52" y="18" width="16" height="4" rx="2" fill="#5b4632" />
-        </g>
-        <path d="M18 44 Q30 40 42 44 Q54 48 66 44" stroke="#7fb8dd" strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.8" />
-      </svg>
-    );
-  }
-  const tilt = 26 + sink * 14;
-  return (
-    <svg width="120" height="56" viewBox="0 0 120 56" role="img" aria-label="A rowboat, filling up with water and sinking">
-      <g transform={`rotate(${tilt} 60 28)`}>
-        {/* Wider rowboat hull with bench seats, one end dipped. */}
-        <path d="M12 18 L108 18 L98 46 Q60 54 22 46 Z" fill="#7a9e7e" stroke="#3d5a40" strokeWidth="2" />
-        {/* Water filling up inside the boat — it rises as it sinks. */}
-        <path d={`M22 ${44 - sink * 16} L98 ${44 - sink * 16} L94 46 Q60 52 26 46 Z`} fill="#7fb8dd" opacity="0.85" />
-        <rect x="34" y="26" width="52" height="5" rx="2" fill="#e8dcc8" />
-        <rect x="44" y="36" width="32" height="5" rx="2" fill="#e8dcc8" />
-        {/* An oar, slipped loose. */}
-        <path d="M96 10 L118 2" stroke="#8a5a2b" strokeWidth="4" strokeLinecap="round" />
-      </g>
-      <path d="M18 48 Q30 44 42 48 Q54 52 66 48" stroke="#7fb8dd" strokeWidth="3" fill="none" strokeLinecap="round" opacity="0.8" />
-    </svg>
   );
 }
 
@@ -151,10 +115,6 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
   const configRef = useRef(config);
   configRef.current = config;
   const flyingRef = useRef(false);
-  // When this level started — the boat's drifting and sinking
-  // are worked out from the time since then, so the canoe keeps
-  // floating away and the rowboat keeps filling up while you play.
-  const levelStartedAtRef = useRef(Date.now());
   // The game card itself — Play Again must land directly back
   // on the game (Richard, 2026-12-05, voice call: "if I hit
   // play again I'm not starting at the very top of the app,
@@ -197,17 +157,8 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
     setLevelPoints(0);
     setFlying(null);
     flyingRef.current = false;
-    levelStartedAtRef.current = Date.now();
     setPhase("playing");
-    setMessage(
-      nextLevel === 1
-        ? "One person, swimming along and having trouble. Tap on the lake where you want the ring to land — lead them a little, they keep moving!"
-        : next.boat === "canoe"
-          ? "Uh oh — the canoe tipped over! Two people in the water now, and the canoe is floating away from them. Same game: tap the lake, toss the ring, save them both!"
-          : next.boat === "rowboat"
-            ? `Uh oh — the rowboat is filling up with water and sinking! ${next.people} people in the water now. Farther away, moving faster, and only ${next.rings} rings. Good luck!`
-            : `Level ${nextLevel} — ${next.people} people, farther away, moving faster, and only ${next.rings} rings. Good luck!`,
-    );
+    setMessage(`Level ${nextLevel} — ${next.people} ${next.people === 1 ? "person" : "people"} in the water. Tap the lake, toss the ring, save them!`);
     if (typeof window !== "undefined") scrollToGame();
   };
 
@@ -271,6 +222,13 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
           setMessage(`Saved! ${remaining.length} more to go — and you have ${ringsAfter} ${ringsAfter === 1 ? "ring" : "rings"} left.`);
         }
       } else {
+        // Miss: the ring went out and saved nobody — it still
+        // makes a sound, a little buzz, so the player knows the
+        // throw happened (Richard, 2026-12-05, voice call: "we
+        // should probably add a sound a little bell or something
+        // a buzz or something for the ring toss"). Throw is the
+        // tap tone, a save is the bell, a miss is the buzz.
+        sounds.playHappySound("buzz");
         if (ringsAfter <= 0) {
           const stillOut = swimmersRef.current.filter((s) => !s.saved).length;
           if (stillOut > 0) {
@@ -292,9 +250,7 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
       <div ref={gameCardRef} className="felt-card rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--surface)] p-5" role="region" aria-label="Ring Toss game">
         <h2 className="font-display text-2xl font-black text-[#2e2117]">Ring Toss — save them with a ring</h2>
         <p className="mt-2 leading-relaxed text-[var(--text)]">
-          Someone is in the lake and needs a ring. Tap on the lake where you want the ring to land.
-          They keep moving while it flies, so lead them a little — and the farther away they are, the smaller the target.
-          Funny thing: the people in the water are a bit like all of us — and every ring you land is practice for saving yourself, too.
+          Someone is in the lake and needs a ring. Tap the lake to toss one.
         </p>
         <p className="mt-2 text-sm font-bold text-[var(--text)]" aria-live="polite">
           Level {level} · {savedThisLevel} of {swimmers.length} saved · {ringsLeft} {ringsLeft === 1 ? "ring" : "rings"} left · {savedCount} saved in all
@@ -316,7 +272,7 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
                 const evt = {
                   currentTarget: e.currentTarget,
                   clientX: rect.left + (swimmerAtLanding(target.x, configRef.current.speed, target.direction, configRef.current.flightMs) / 100) * rect.width,
-                  clientY: rect.top + ((configRef.current.swimmerY + 4) / 100) * rect.height,
+                  clientY: rect.top + (configRef.current.swimmerY / 100) * rect.height,
                 } as React.MouseEvent<HTMLDivElement>;
                 toss(evt);
               }
@@ -326,33 +282,10 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
           style={{ touchAction: "manipulation", userSelect: "none" }}
         >
           <img src={ringTossLake} alt="A calm lake at sunrise — the ring toss lake" className="block w-full" draggable={false} />
-          {config.boat !== "none" && (() => {
-            // The boat's story, worked out from the time since
-            // this level started: the canoe drifts away from the
-            // people (it never comes back), and the rowboat slowly
-            // fills up and sinks — about a minute to go all the
-            // way, and it never sinks out of sight, so the level
-            // is never lost to the sinking itself.
-            const elapsedSeconds = (Date.now() - levelStartedAtRef.current) / 1000;
-            const boatX = config.boat === "canoe" ? canoeDriftX(50, elapsedSeconds) : 50;
-            const sink = config.boat === "rowboat" ? rowboatSink(elapsedSeconds) : 0;
-            return (
-              <div
-                className="absolute -translate-x-1/2 transition-[left,top] duration-150 ease-linear"
-                style={{
-                  left: `${boatX}%`,
-                  top: `${Math.max(0, config.swimmerY - 7 + sink * 4)}%`,
-                }}
-                aria-hidden="true"
-              >
-                <BoatFigure boat={config.boat} sink={sink} />
-              </div>
-            );
-          })()}
           {swimmers.map((s) => (
             <div
               key={s.id}
-              className="absolute -translate-x-1/2 transition-[left] duration-75 ease-linear"
+              className="absolute -translate-x-1/2 -translate-y-1/2 transition-[left] duration-75 ease-linear"
               style={{ left: `${s.x}%`, top: `${config.swimmerY}%`, opacity: s.saved ? 0.85 : 1 }}
             >
               <SwimmerFigure shirt={s.shirt} saved={s.saved} />
@@ -388,11 +321,9 @@ export function RingTossGame({ onGoHome, onGoArcade }: { onGoHome: () => void; o
             <p className="mt-1 leading-relaxed text-[var(--text)]">
               You saved all {config.people} {config.people === 1 ? "person" : "people"} in level {level} — {levelPoints} points
               for this mission ({config.people * RING_TOSS_POINTS} for the rescues, plus a {missionBonusPoints(config)}-point mission bonus).
-              Funny thing: saving them is practice for saving yourself, too.
             </p>
             <p className="mt-2 leading-relaxed text-[var(--text)]">
-              Next mission: {levelConfig(level + 1).people} {levelConfig(level + 1).people === 1 ? "person" : "people"} to save
-              {levelConfig(level + 1).boat === "canoe" ? " — and uh oh, the canoe tipped over, and it is floating away from them!" : levelConfig(level + 1).boat === "rowboat" ? " — and uh oh, the rowboat is filling up with water and sinking!" : ""}{" "}
+              Next mission: {levelConfig(level + 1).people} {levelConfig(level + 1).people === 1 ? "person" : "people"} to save.{" "}
               Farther away, moving faster, and fewer rings.
             </p>
             <button type="button" onClick={() => startLevel(level + 1)} className="felt-btn mt-3 min-h-12 w-full rounded-[var(--radius)] bg-[var(--accent)] px-4 font-bold text-white">

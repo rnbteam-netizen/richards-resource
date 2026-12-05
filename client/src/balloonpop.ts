@@ -1,14 +1,16 @@
 // Balloon Pop — the Arcade's second game (Richard, 2026-12-05).
 // Just for fun: balloons float on the screen, and you tap them
-// to pop them. Tap only, phone only, nothing complicated.
-// No hidden message under the balloons — Richard said no hidden
-// message is okay too, it is just for fun.
+// to pop them. Tap, mouse, or keyboard — a cursor works too,
+// for laptop players who do not like touching the screen.
+// No hidden message under the balloons — just for fun.
 //
-// How a screen works, in plain words: you get a screen full of
-// balloons and the same amount of time for every screen — 5
-// seconds. Pop them all before the time runs out and you get a
-// bonus for finishing the screen, then the next screen has more
-// balloons, with the same 5 seconds. If the time runs out first,
+// How a screen works, in plain words: one second per balloon
+// (Richard, 2026-12-05, voice call: "You get one second per
+// balloon. Period."). Screen 1 is 5 balloons, so 5 seconds;
+// screen 2 is 8 balloons, so 8 seconds; then 12, 18, and 30
+// seconds for screens 3, 4 and 5. Pop them all before the time
+// runs out and you get a bonus for finishing the screen, then
+// the next screen has more balloons. If the time runs out first,
 // you keep the points for the balloons you did pop, but you do
 // NOT get the finishing bonus for that screen.
 //
@@ -19,7 +21,8 @@
 
 export const BALLOON_POP_POINTS = 10;
 export const BALLOON_POP_BONUS_POINTS = 50;
-export const BALLOON_POP_SCREEN_SECONDS = 5;
+/** One second per balloon (Richard, 2026-12-05, voice call). */
+export const BALLOON_POP_SECONDS_PER_BALLOON = 1;
 /** Daily caps, per action, like Ring Toss's 8-a-day cap: the
  *  server enforces them, so a pop or a bonus after the cap still
  *  pops the balloon in the game, it just pays no more points
@@ -67,17 +70,22 @@ export function isScreenComplete(popped: number, balloonCount: number): boolean 
   return popped >= balloonCount;
 }
 
+/** How many seconds a screen lasts: one second per balloon. */
+export function screenSeconds(balloonCount: number): number {
+  return Math.max(1, Math.floor(balloonCount)) * BALLOON_POP_SECONDS_PER_BALLOON;
+}
+
 /** How much time is left on this screen, in whole seconds,
  *  from how many seconds have passed since it started. */
-export function timeLeftSeconds(elapsedSeconds: number): number {
-  return Math.max(0, BALLOON_POP_SCREEN_SECONDS - Math.floor(elapsedSeconds));
+export function timeLeftSeconds(elapsedSeconds: number, balloonCount: number): number {
+  return Math.max(0, screenSeconds(balloonCount) - Math.floor(elapsedSeconds));
 }
 
 /** Has the time run out? If it has, and the screen is not
  *  finished, there is no +50 bonus — only the +10 per balloon
  *  already popped (Richard, 2026-12-05). */
-export function isTimedOut(elapsedSeconds: number): boolean {
-  return elapsedSeconds >= BALLOON_POP_SCREEN_SECONDS;
+export function isTimedOut(elapsedSeconds: number, balloonCount: number): boolean {
+  return elapsedSeconds >= screenSeconds(balloonCount);
 }
 
 export type Balloon = {

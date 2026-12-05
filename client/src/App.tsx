@@ -8047,10 +8047,9 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   // Room first inside view — no trophies yet, empty frames.
   const [cozyOpen, setCozyOpen] = useState(false);
   // Arcade (Richard, 2026-12-05): a button just for fun — the
-  // app is kind of serious most of it, so the Arcade opens a
-  // little landing page with a choice of games (Ring Toss and
-  // Balloon Pop, kept separate), like the garden and the Cozy
-  // Room an overlay view from Home, not a new top tab.
+  // Arcade opens a little landing page with a choice of games
+  // (Ring Toss and Balloon Pop, kept separate), like the garden
+  // and the Cozy Room an overlay view from Home, not a new top tab.
   const [arcadeOpen, setArcadeOpen] = useState(false);
   // Opened from search (Richard, 2026-12-05): open the Arcade,
   // once per request — same pattern as the Muse card above.
@@ -8148,24 +8147,25 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
           <p className="mt-3 text-sm font-bold uppercase tracking-widest text-[#9a5a90]">Tap to open The Gazebo →</p>
         </button>
       </div>
-      {/* The Arcade (Richard, 2026-12-05): just for fun — the app
-          is kind of serious most of it, so it gets a little landing
-          page with a choice of games, kept separate: Ring Toss —
-          someone is in the lake and needs a ring, you tap the lake
-          to toss it — and Balloon Pop — tap the balloons before
-          the 5 seconds run out. Same felt-card style as the
-          garden, Cozy Room and Gazebo, right after them. It is
-          not a new top tab — but there is a top Arcade button
-          too, last in the nav after Muse, same openArcade.
-          CPR is next, no button for it yet. */}
+      {/* The Arcade (Richard, 2026-12-05): just for fun — it gets
+          a little landing page with a choice of games, kept
+          separate: Ring Toss — someone is in the lake and needs
+          a ring, you tap the lake to toss it — and Balloon Pop —
+          tap the balloons — one second per balloon. Same
+          felt-card style as the garden, Cozy Room and Gazebo,
+          right after them. It is not a new top tab — but there
+          is a top Arcade button too, last in the nav after Muse,
+          same openArcade. CPR is next, no button for it yet.
+          Verbiage (Richard, 2026-12-05): just "Pick a game,
+          just for fun." — no "serious" talk, no count of games. */}
       <div className="mb-5">
         <button type="button" onClick={() => { setArcadeOpen(true); if (typeof window !== "undefined") window.scrollTo(0, 0); }} style={{ backgroundColor: "#dceef7", borderColor: "#4a90b8" }} className="felt-card felt-pressable w-full rounded-[var(--radius)] border-4 p-6 text-left">
           <p className="flex items-center gap-3 font-display text-2xl font-black text-[#2e2117] sm:text-3xl">
             <span aria-hidden="true">🎡</span>
             The Arcade — just for fun
           </p>
-          <p className="mt-2 text-lg font-bold leading-snug text-[#2e2117]">Ring Toss and Balloon Pop — two games, just for fun. Pick one when you get there.</p>
-          <p className="mt-1 leading-relaxed text-[#6f5a44]">Ring Toss: someone is in the lake and needs a ring — tap the lake, toss the ring, save them. Balloon Pop: tap the balloons to pop them all before the 5 seconds run out. Each game pays its own points.</p>
+          <p className="mt-2 text-lg font-bold leading-snug text-[#2e2117]">Pick a game, just for fun.</p>
+          <p className="mt-1 leading-relaxed text-[#6f5a44]">Ring Toss: someone is in the lake and needs a ring — tap the lake, toss the ring, save them. Balloon Pop: tap the balloons to pop them — one second per balloon. Each game pays its own points.</p>
           <p className="mt-3 text-sm font-bold uppercase tracking-widest text-[#4a90b8]">Tap to open The Arcade →</p>
         </button>
       </div>
@@ -8390,7 +8390,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
               <li><strong>+10</strong> — on the Peace of Mind tab, for tapping “I took a quiet moment.” Meditation or prayer, on your word — once per visit, counted once a day. The app can't check, and it won't try.</li>
               <li><strong>+10</strong> — on Home, for tapping the Happy Button when you notice you&apos;re happy — up to 8 a day (80 max). After that the button still works and the thermometer still fills, it just pays no more points that day.</li>
               <li><strong>+100</strong> — in the Arcade, for every person you save in Ring Toss — and +100 more for finishing a mission and getting to the next level. Up to 8 a day (800 max); after that the game still works and people still get saved, it just pays no more points that day.</li>
-              <li><strong>+10</strong> — in the Arcade, for every balloon you pop in Balloon Pop — and +50 more for finishing a screen before the 5 seconds run out. If the time runs out first, you keep the points for the balloons you popped, but no +50 bonus. Up to 40 pops (400 max) and 4 bonuses (200 max) a day, 600 max in all; after that the game still works and balloons still pop, it just pays no more points that day.</li>
+              <li><strong>+10</strong> — in the Arcade, for every balloon you pop in Balloon Pop — and +50 more for finishing a screen in time. You get one second per balloon. If the time runs out first, you keep the points for the balloons you popped, but no +50 bonus. Up to 40 pops (400 max) and 4 bonuses (200 max) a day, 600 max in all; after that the game still works and balloons still pop, it just pays no more points that day.</li>
               <li><strong>+100</strong> — every time you share the app, for helping others find it. No limit — share as often as you like, each share pays 100.</li>
               <li><strong>−100</strong> — if you slip. A relapse is sadly a part of recovery for many people; log it honestly, hear us when we say <em>try again</em>, and notice — with all the points above, you're hopefully not starting at zero. Neither is your progress.</li>
             </ul>

@@ -9,7 +9,7 @@
 // Verbiage (Richard, 2026-12-05): just
 // "Pick a game, just for fun." — no "serious" talk, no count
 // of games.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RingTossGame } from "./RingTossGame";
 import { BalloonPopGame } from "./BalloonPopGame";
 import { CprGame } from "./CprGame";
@@ -17,14 +17,32 @@ import { CprGame } from "./CprGame";
 export function ArcadePage({ onGoHome }: { onGoHome: () => void }) {
   const [game, setGame] = useState<"menu" | "ringToss" | "balloonPop" | "cpr">("menu");
 
+  // Opening the Arcade lands right on the games (Richard,
+  // 2026-12-06: Jim Terry pressed the top Arcade button on
+  // his desktop and said "I don't see it" — the games were
+  // below the nav buttons and the search box, and he had to
+  // scroll down a wee bit to find them). The menu card
+  // scrolls itself into view when it opens, the same way
+  // each game scrolls to its own card — so the top Arcade
+  // button, the Home Arcade card, and a search result all
+  // land on "Pick a game", not on the top of the app.
+  const menuCardRef = useRef<HTMLDivElement>(null);
+  const scrollToMenu = () => {
+    menuCardRef.current?.scrollIntoView({ block: "start" });
+  };
+  useEffect(() => {
+    if (game === "menu") scrollToMenu();
+  }, [game]);
+
   // Picking a game does NOT scroll to the window top (0, 0)
   // — that is the nav buttons, and Richard said Play Again
   // must not land him there (2026-12-05). Each game scrolls
   // to its own card when it mounts, so picking one lands
-  // directly on the game itself.
+  // directly on the game itself. Going back to the menu is
+  // the same: the menu effect above lands on the games, so
+  // goMenu must not scroll to the top either.
   const goMenu = () => {
     setGame("menu");
-    if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
 
   if (game === "ringToss") {
@@ -40,7 +58,7 @@ export function ArcadePage({ onGoHome }: { onGoHome: () => void }) {
   return (
     <div>
       <p className="mb-3 text-center font-display text-xl font-bold text-[var(--accent)]">The Arcade — just for fun</p>
-      <div className="felt-card rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--surface)] p-5" role="region" aria-label="The Arcade — choose a game">
+      <div ref={menuCardRef} className="felt-card rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--surface)] p-5" role="region" aria-label="The Arcade — choose a game">
         <h2 className="font-display text-2xl font-black text-[#2e2117]">Pick a game, just for fun.</h2>
 
         <div className="mb-5 mt-4">

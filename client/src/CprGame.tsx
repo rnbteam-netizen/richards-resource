@@ -5,9 +5,11 @@
 //      else is there, point to that person and say "you
 //      call 911". If nobody else is around, you are on
 //      your own.
-//   2. Hand-position choice: three pictures of different
-//      hand positions, pick the correct one. Wrong, and you
-//      do not go any further — you get a try again.
+//   2. Hand-position choice: one big picture above the
+//      choices shows the right position (Richard,
+//      2026-12-06), then three word choices — pick the
+//      correct one. Wrong, and you do not go any further —
+//      you get a try again.
 //   3. A bell when you pick the right hand, then you can
 //      start compressions.
 //   4. Compressions, 30 seconds: push hard and fast in the
@@ -48,91 +50,78 @@ import {
 
 type Phase = "call911" | "hands" | "compressions" | "won" | "notYet";
 
-function HandFigure({ option }: { option: (typeof CPR_HAND_OPTIONS)[number] }) {
-  // A picture of the hand position — not just words. The
-  // picture shows the hands, the arms, the elbows and the
-  // shoulders, so you can see the position, not just read
-  // it (Richard, 2026-12-05). Correct: arms straight down
-  // from the shoulders, elbows locked, both hands stacked
-  // in the centre of the chest, fingers laced and off the
-  // chest. Stomach: arms bent down to hands low on the
-  // belly. Side: arms bent out to hands side by side,
-  // fingers spread, elbows bent, shoulders back.
-  const hands =
-    option.id === "center"
-      ? [
-          { x: 50, y: 52, w: 34, h: 12, rotate: 0 },
-          { x: 50, y: 52, w: 30, h: 10, rotate: 0 },
-        ]
-      : option.id === "stomach"
-        ? [
-            { x: 50, y: 82, w: 34, h: 12, rotate: 0 },
-            { x: 50, y: 82, w: 30, h: 10, rotate: 0 },
-          ]
-        : [
-            { x: 38, y: 52, w: 22, h: 12, rotate: -12 },
-            { x: 62, y: 52, w: 22, h: 12, rotate: 12 },
-          ];
-  // Arms, shoulder to hand — straight and locked for the
-  // right position, bent for the two wrong ones. The elbow
-  // is the middle point of each bent arm.
-  const arms =
-    option.id === "center"
-      ? [
-          { points: "35,44 47,52", elbow: null as { x: number; y: number } | null },
-          { points: "65,44 53,52", elbow: null as { x: number; y: number } | null },
-        ]
-      : option.id === "stomach"
-        ? [
-            { points: "35,44 42,62 50,82", elbow: { x: 42, y: 62 } },
-            { points: "65,44 58,62 50,82", elbow: { x: 58, y: 62 } },
-          ]
-        : [
-            { points: "35,44 30,48 38,52", elbow: { x: 30, y: 48 } },
-            { points: "65,44 70,48 62,52", elbow: { x: 70, y: 48 } },
-          ];
+function CorrectPositionGuide() {
+  // ONE picture of the right position, above Step 2 — a
+  // guide, not a choice to click (Richard, 2026-12-06).
+  // The tiny pictures inside the three little choice boxes
+  // never came out right — squished beside the text, pale
+  // on pale, arms as 12 px stubs — so they are gone, and
+  // the three boxes are words only now. This picture sits
+  // on its own row, full width, centred, on a white panel
+  // with a dark border — never squeezed beside long text
+  // in a flex row, where a picture shrinks to almost
+  // nothing on a phone.
+  // Full body, side view, so they can see the locked
+  // elbows and the whole position (Richard, 2026-12-06):
+  // the person kneels beside the body, leaning over it,
+  // arms straight down, elbows locked, shoulders directly
+  // over the hands, heel of one hand in the centre of the
+  // chest, other hand on top, fingers laced. The arm is
+  // one straight vertical line from shoulder (x 150) to
+  // hands (centred on x 150) — no bend anywhere, so the
+  // elbows cannot be read as bent. The picture was drawn
+  // here, rendered to a PNG and looked at before it went
+  // in — if it had looked wonky or anatomically wrong, the
+  // fallback was a hands-only picture of the proper hand
+  // lock instead. It did not: the full-body version is
+  // anatomically right, so it is the one used.
   return (
-    <svg width="120" height="110" viewBox="0 0 100 110" role="img" aria-label={option.label}>
-      {/* Head and shoulders. */}
-      <circle cx="50" cy="14" r="10" fill="#e8b98a" />
-      <path d="M28 110 L28 52 Q50 38 72 52 L72 110 Z" fill="#dceef7" stroke="#2e2117" strokeWidth="1.5" />
-      {/* Centre of the chest, where the hands belong. */}
-      <circle cx="50" cy="52" r="4" fill="#c0392b" />
-      {/* Arms — shoulder to hand, with the elbow marked
-          where the arm bends. Straight for the right
-          position, elbows locked, shoulders over the hands. */}
-      {arms.map((arm, i) => (
-        <g key={i}>
-          <polyline points={arm.points} fill="none" stroke="#e8b98a" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-          {arm.elbow && <circle cx={arm.elbow.x} cy={arm.elbow.y} r="3.5" fill="#c0392b" />}
-        </g>
-      ))}
-      {/* Shoulders, where the arms start. */}
-      <circle cx="35" cy="44" r="4" fill="#e8b98a" stroke="#2e2117" strokeWidth="1" />
-      <circle cx="65" cy="44" r="4" fill="#e8b98a" stroke="#2e2117" strokeWidth="1" />
-      {hands.map((h, i) => (
-        <rect
-          key={i}
-          x={h.x - h.w / 2}
-          y={h.y - h.h / 2}
-          width={h.w}
-          height={h.h}
-          rx="5"
-          fill="#e8b98a"
-          stroke="#2e2117"
-          strokeWidth="1.5"
-          transform={`rotate(${h.rotate} ${h.x} ${h.y})`}
-        />
-      ))}
-      {/* Fingers laced and off the chest, on the right
-          position — short lines across the top hand. */}
-      {option.id === "center" && (
-        <g stroke="#2e2117" strokeWidth="1">
-          <line x1="44" y1="47" x2="44" y2="57" />
-          <line x1="50" y1="47" x2="50" y2="57" />
-          <line x1="56" y1="47" x2="56" y2="57" />
-        </g>
-      )}
+    <svg
+      width="320"
+      height="210"
+      viewBox="0 0 320 210"
+      role="img"
+      aria-label="The right CPR position — heel of one hand in the centre of the chest, other hand on top, arms straight, elbows locked, shoulders over your hands"
+      className="mx-auto block h-auto w-full max-w-[320px] shrink-0"
+      style={{ background: "#ffffff", border: "2px solid #2e2117", borderRadius: 12 }}
+    >
+      <title>The right CPR position — heel of one hand in the centre of the chest, other hand on top, arms straight, elbows locked, shoulders over your hands</title>
+      {/* Ground */}
+      <line x1="8" y1="182" x2="312" y2="182" stroke="#2e2117" strokeWidth="3" strokeLinecap="round" />
+      {/* The person on the ground, lying flat, head to the left */}
+      <rect x="245" y="154" width="58" height="20" rx="9" fill="#5a4632" stroke="#2e2117" strokeWidth="2" />
+      <rect x="60" y="148" width="185" height="30" rx="14" fill="#2f6f8f" stroke="#2e2117" strokeWidth="2" />
+      <circle cx="44" cy="160" r="13" fill="#e8b98a" stroke="#2e2117" strokeWidth="2" />
+      <circle cx="42" cy="156" r="12" fill="#2e2117" />
+      <circle cx="44" cy="161" r="11" fill="#e8b98a" />
+      {/* Rescuer, kneeling beside the body — shin folded back
+          along the ground, thigh up to the hip */}
+      <polyline points="200,172 246,176" fill="none" stroke="#2e2117" strokeWidth="13" strokeLinecap="round" />
+      <polyline points="200,172 246,176" fill="none" stroke="#4a4038" strokeWidth="9" strokeLinecap="round" />
+      <polyline points="205,130 200,172" fill="none" stroke="#2e2117" strokeWidth="16" strokeLinecap="round" />
+      <polyline points="205,130 200,172" fill="none" stroke="#4a4038" strokeWidth="11" strokeLinecap="round" />
+      <circle cx="200" cy="172" r="6" fill="#4a4038" stroke="#2e2117" strokeWidth="2" />
+      {/* Torso, leaning forward from the hip to the shoulder */}
+      <polyline points="205,130 150,62" fill="none" stroke="#2e2117" strokeWidth="26" strokeLinecap="round" />
+      <polyline points="205,130 150,62" fill="none" stroke="#d99a4e" strokeWidth="20" strokeLinecap="round" />
+      {/* Arm — one straight vertical line, shoulder to hands,
+          elbows locked, no bend anywhere */}
+      <polyline points="150,64 150,132" fill="none" stroke="#2e2117" strokeWidth="13" strokeLinecap="round" />
+      <polyline points="150,64 150,132" fill="none" stroke="#e8b98a" strokeWidth="9" strokeLinecap="round" />
+      {/* Shoulder, directly over the hands */}
+      <circle cx="150" cy="62" r="7" fill="#e8b98a" stroke="#2e2117" strokeWidth="2" />
+      {/* Hands, stacked on the centre of the chest */}
+      <rect x="132" y="136" width="36" height="12" rx="5" fill="#f2c184" stroke="#2e2117" strokeWidth="2" />
+      <rect x="134" y="126" width="32" height="12" rx="5" fill="#f2c184" stroke="#2e2117" strokeWidth="2" />
+      <g stroke="#2e2117" strokeWidth="2">
+        <line x1="142" y1="127" x2="142" y2="137" />
+        <line x1="150" y1="127" x2="150" y2="137" />
+        <line x1="158" y1="127" x2="158" y2="137" />
+      </g>
+      {/* Head, on the neck above the shoulder */}
+      <line x1="146" y1="56" x2="141" y2="46" stroke="#e8b98a" strokeWidth="8" strokeLinecap="round" />
+      <circle cx="136" cy="33" r="12" fill="#2e2117" />
+      <circle cx="137" cy="38" r="11" fill="#e8b98a" stroke="#2e2117" strokeWidth="2" />
     </svg>
   );
 }
@@ -316,21 +305,27 @@ export function CprGame({ onGoHome, onGoArcade }: { onGoHome: () => void; onGoAr
               Pick the correct one. If you pick the wrong one, you do not go any further — you get a try again.
               {handTries > 0 ? ` Tries so far: ${handTries}.` : ""}
             </p>
-            <div className="mt-3 space-y-3">
+            {/* The right position, as one big picture above the
+                choices (Richard, 2026-12-06) — a guide, not a
+                choice to click. They see the right hands first,
+                then pick the matching box below. The proper
+                visual is the one that sticks in people's heads. */}
+            <div className="mt-3">
+              <CorrectPositionGuide />
+              <p className="mt-2 text-center text-sm font-bold leading-relaxed text-[var(--text)]">
+                The right position — heel of one hand in the centre of the chest, other hand on top, arms straight, elbows locked, shoulders over your hands.
+              </p>
+            </div>
+            <div className="mt-3 space-y-4">
               {CPR_HAND_OPTIONS.map((option) => (
                 <button
                   key={option.id}
                   type="button"
                   onClick={() => pickHand(option.id)}
-                  className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] p-4 text-left"
+                  className="felt-card felt-pressable w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] p-4 text-center"
                 >
-                  <span className="flex items-center gap-3">
-                    <HandFigure option={option} />
-                    <span>
-                      <span className="block font-display text-lg font-black text-[#2e2117]">{option.label}</span>
-                      <span className="mt-1 block leading-relaxed text-[var(--text)]">{option.description}</span>
-                    </span>
-                  </span>
+                  <span className="block font-display text-lg font-black text-[#2e2117]">{option.label}</span>
+                  <span className="mt-1 block leading-relaxed text-[var(--text)]">{option.description}</span>
                 </button>
               ))}
             </div>

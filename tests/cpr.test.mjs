@@ -107,25 +107,62 @@ test("The hand choice: three positions, only the centre one is right, wrong does
   assert.ok(!/\bpic\b/i.test(step2Para), "the hand choice must not mention a pic");
 });
 
-test("Each hand choice has a picture — a diagram of the hands, arms, elbows and shoulders, not just text", () => {
-  // HandFigure is defined before CprGame in the file, so
-  // this checks the whole file, not just the game JSX.
-  // No photo from the web — a drawn diagram, made here.
-  assert.ok(game.includes("function HandFigure"), "there must be a hand-position picture component");
-  assert.ok(game.includes("<HandFigure option={option} />"), "each of the three hand choices must render its own picture");
-  assert.ok(game.includes('option.id === "center"'), "the picture must draw the centre-of-the-chest position");
-  assert.ok(game.includes('option.id === "stomach"'), "the picture must draw the hands-on-the-stomach position");
-  assert.ok(game.includes("<svg"), "the pictures must be drawn diagrams");
-  assert.ok(game.includes("polyline"), "the pictures must draw the arms, shoulder to hand");
-  assert.ok(game.toLowerCase().includes("elbow"), "the pictures must show the elbows — locked for the right position, bent for the wrong ones");
-  assert.ok(game.toLowerCase().includes("shoulder"), "the pictures must show the shoulders");
-  assert.ok(game.includes("Fingers laced"), "the right picture must show the fingers laced and off the chest");
-  // The pictures themselves must not come from a photo URL
-  // on the web — the links in the instructions are fine,
-  // so this only checks the picture component.
-  const figureAt = game.indexOf("function HandFigure");
-  const figure = game.slice(figureAt, game.indexOf("export function CprGame", figureAt));
-  assert.ok(!figure.includes("http"), "the pictures must not come from a photo URL on the web");
+test("One guide picture above Step 2 shows the right position — full body, anatomically right — and the three choice boxes are words only", () => {
+  // Richard, 2026-12-06: the tiny pictures inside the
+  // three little choice boxes never came out right —
+  // squished beside the text, pale on pale, arms as 12 px
+  // stubs — so they are gone. Instead, ONE big picture
+  // above Step 2 shows the correct positioning, as a
+  // guide, not a choice to click: they see the right hands
+  // first, then pick the matching box below. The proper
+  // visual is the one that sticks in people's heads.
+  // No per-choice picture component any more.
+  assert.ok(!game.includes("function HandFigure"), "there must be no per-choice hand picture component any more");
+  assert.ok(!game.includes("<HandFigure"), "no hand choice must render a picture");
+  // The one guide picture: a drawn diagram, made here —
+  // no photo from the web.
+  assert.ok(game.includes("function CorrectPositionGuide"), "there must be one guide picture of the right position");
+  assert.ok(game.includes("<svg"), "the guide picture must be a drawn diagram");
+  const guideAt = game.indexOf("function CorrectPositionGuide");
+  const guide = game.slice(guideAt, game.indexOf("export function CprGame", guideAt));
+  assert.ok(!guide.includes("http"), "the guide picture must not come from a photo URL on the web");
+  // Full body, side view, anatomically right: the person
+  // kneels beside the body, leaning over it. The arm is
+  // one straight vertical line from the shoulder to the
+  // hands — elbows locked, no bend anywhere — and the
+  // shoulder sits directly over the hands, so the
+  // shoulders-over-hands position reads at a glance.
+  assert.ok(guide.includes('viewBox="0 0 320 210"'), "the guide must be a wide side view, with room for the whole body");
+  assert.ok(guide.includes('points="150,64 150,132"'), "the arm must be one straight vertical line, shoulder to hands — elbows locked, no bend");
+  assert.ok(guide.includes('cx="150" cy="62"'), "the shoulder must sit at x 150");
+  assert.ok(guide.includes('x="132"'), "the stacked hands must be centred on x 150, directly under the shoulder");
+  assert.ok(guide.toLowerCase().includes("elbows locked"), "the guide must say the elbows are locked");
+  assert.ok(guide.toLowerCase().includes("shoulders over your hands"), "the guide must say the shoulders are over the hands");
+  assert.ok(guide.includes("fingers laced"), "the guide must show the fingers laced and off the chest");
+  assert.ok(guide.includes('fill="#2f6f8f"'), "the person on the ground must be dark blue, so the pale hands stand out on it");
+  assert.ok(guide.includes('fill="#f2c184"'), "the hands must be a warm, visible colour with a dark outline");
+  // Big and visible on a phone: full width on its own
+  // row, centred, on a white panel with a dark border —
+  // never squeezed beside long text in a flex row, where
+  // a picture shrinks to almost nothing.
+  assert.ok(guide.includes('width="320"'), "the guide picture must be 320 wide, not a tiny box picture");
+  assert.ok(guide.includes("mx-auto"), "the guide picture must be centred on its own row");
+  assert.ok(guide.includes("shrink-0"), "the guide picture must not shrink in a flex row");
+  assert.ok(guide.includes('border: "2px solid #2e2117"'), "the guide picture must sit on a white panel with a dark border");
+  // Placement: above the choices, just under "Pick the
+  // correct one.", and the three boxes are words only.
+  const handsAt = gameJsx.indexOf('phase === "hands"');
+  const handsPanel = gameJsx.slice(handsAt, gameJsx.indexOf('phase === "compressions"', handsAt));
+  assert.ok(!handsPanel.includes("flex items-center gap-3"), "nothing must be squeezed beside the text in a flex row");
+  assert.ok(handsPanel.includes("<CorrectPositionGuide />"), "Step 2 must render the one guide picture");
+  const pickAt = handsPanel.indexOf("Pick the correct one.");
+  const guideAtPanel = handsPanel.indexOf("<CorrectPositionGuide />");
+  const optionsAt = handsPanel.indexOf("CPR_HAND_OPTIONS.map");
+  assert.ok(pickAt !== -1 && guideAtPanel > pickAt, "the guide picture must come after 'Pick the correct one.'");
+  assert.ok(guideAtPanel !== -1 && optionsAt > guideAtPanel, "the guide picture must come before the three choice boxes");
+  assert.ok(!handsPanel.includes("<svg"), "the three choice boxes themselves must contain no picture");
+  assert.ok(handsPanel.includes("{option.label}"), "the three choice boxes must still show their words");
+  assert.ok(handsPanel.includes("{option.description}"), "the three choice boxes must still show their descriptions");
 });
 
 test("A bell rings on the right hand, then the compressions start", () => {

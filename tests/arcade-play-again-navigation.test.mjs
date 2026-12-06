@@ -77,6 +77,35 @@ test("Both games scroll to their own card when they first open, so picking a gam
   assert.ok(!arcade.includes('setGame("balloonPop"); if'), "picking Balloon Pop must not scroll to the top");
 });
 
+test("Opening the Arcade lands right on the games — the menu card scrolls itself into view, never the top of the app", () => {
+  // Richard, 2026-12-06: Jim Terry pressed the top Arcade
+  // button on his desktop and said "I don't see it" — the
+  // games were below the nav buttons and the search box,
+  // and he had to scroll down a wee bit to find them.
+  // The fix is the same pattern the games already use:
+  // the menu card keeps a ref and scrolls itself into
+  // view when it opens, so the top Arcade button, the
+  // Home Arcade card, and a search result all land on
+  // "Pick a game", not on the top of the app.
+  assert.ok(arcade.includes("menuCardRef"), "the Arcade menu must keep a ref to its own card");
+  assert.ok(arcade.includes("scrollIntoView"), "the Arcade menu must scroll its own card into view");
+  assert.ok(arcade.includes("ref={menuCardRef}"), "the menu card must carry that ref");
+  assert.ok(
+    arcade.includes('useEffect(() => {\n    if (game === "menu") scrollToMenu();\n  }, [game]);'),
+    "the menu must scroll to itself whenever it opens — on first open and when coming back from a game",
+  );
+  // Going back to the menu must not scroll to the window
+  // top (0, 0) — that is the nav buttons.
+  const goMenu = bodyOf(arcade, "const goMenu");
+  assert.ok(!goMenu.includes("window.scrollTo(0, 0)"), "going back to the Arcade menu must not scroll to the window top (0, 0)");
+  assert.ok(goMenu.includes('setGame("menu")'), "going back to the menu must still set the game back to the menu");
+  // The menu heading and the three game buttons are still there.
+  assert.ok(arcade.includes(">Pick a game, just for fun.</h2>"), "the Arcade menu must still say 'Pick a game, just for fun.'");
+  assert.ok(arcade.includes('setGame("ringToss")'), "the menu must still open Ring Toss");
+  assert.ok(arcade.includes('setGame("balloonPop")'), "the menu must still open Balloon Pop");
+  assert.ok(arcade.includes('setGame("cpr")'), "the menu must still open CPR");
+});
+
 test("Back to The Arcade and Back to Home still leave the game — those still go to the top, on purpose", () => {
   for (const [name, src] of [["Ring Toss", ring], ["Balloon Pop", balloon]]) {
     assert.ok(src.includes("← Back to The Arcade"), `${name} must keep its Back to The Arcade button`);

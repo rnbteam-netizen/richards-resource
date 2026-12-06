@@ -241,7 +241,7 @@ test("Open Graph tags: the cottage card Messenger builds from the link", () => {
   const html = readFileSync(path.join(root, "client", "index.html"), "utf8");
   assert.ok(html.includes("<meta property=\"og:title\" content=\"Richard's Resource"),
     "og:title must be present");
-  assert.ok(html.includes("<meta property=\"og:description\" content=\"Richard's Resource — a free self-help app. We are so Happy you are here.\""),
+  assert.ok(html.includes("<meta property=\"og:description\" content=\"Free Private Life Survival Guide. Making the World 🌎 a Happier Place ❤️✌️\""),
     "og:description must match the share text");
   const ogImage = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? "";
   assert.ok(ogImage.startsWith("https://"),

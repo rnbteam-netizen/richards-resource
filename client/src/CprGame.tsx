@@ -5,8 +5,8 @@
 //      else is there, point to that person and say "you
 //      call 911". If nobody else is around, you are on
 //      your own.
-//   2. Hand-position choice: one big picture above the
-//      choices shows the right position (Richard,
+//   2. Hand-position choice: one big real photo above
+//      the choices shows the right position (Richard,
 //      2026-12-06), then three word choices — pick the
 //      correct one. Wrong, and you do not go any further —
 //      you get a try again.
@@ -31,6 +31,7 @@
 // Heart Association links. The URLs are in the links only
 // — never spelled out as text to read.
 import { useEffect, useRef, useState } from "react";
+import cprHandPosition from "./assets/cpr-hand-position.jpg";
 import { usePoints, localDay } from "./App";
 import { sounds } from "./sound";
 import {
@@ -56,73 +57,30 @@ function CorrectPositionGuide() {
   // The tiny pictures inside the three little choice boxes
   // never came out right — squished beside the text, pale
   // on pale, arms as 12 px stubs — so they are gone, and
-  // the three boxes are words only now. This picture sits
-  // on its own row, full width, centred, on a white panel
-  // with a dark border — never squeezed beside long text
+  // the three boxes are words only now.
+  // This is the real photo Richard chose (2026-12-06),
+  // cropped by him from the hands-only CPR photo he
+  // found — hands stacked in the centre of the chest,
+  // manikin head to the left, arms straight down from
+  // the top, fingers laced, on a blue mat. The drawn
+  // cartoon that was here before looked like it was
+  // pushing on the mid-section and made the app look
+  // wonky, so it is gone. The photo is a local file,
+  // client/src/assets/cpr-hand-position.jpg — never a
+  // hotlink to a photo URL on the web. It sits on its
+  // own row, full width, centred, big enough to see —
+  // Richard, 2026-12-06: "Make sure it's big enough
+  // so people can see it please" — on a white panel
+  // with a dark border, never squeezed beside long text
   // in a flex row, where a picture shrinks to almost
   // nothing on a phone.
-  // Full body, side view, so they can see the locked
-  // elbows and the whole position (Richard, 2026-12-06):
-  // the person kneels beside the body, leaning over it,
-  // arms straight down, elbows locked, shoulders directly
-  // over the hands, heel of one hand in the centre of the
-  // chest, other hand on top, fingers laced. The arm is
-  // one straight vertical line from shoulder (x 150) to
-  // hands (centred on x 150) — no bend anywhere, so the
-  // elbows cannot be read as bent. The picture was drawn
-  // here, rendered to a PNG and looked at before it went
-  // in — if it had looked wonky or anatomically wrong, the
-  // fallback was a hands-only picture of the proper hand
-  // lock instead. It did not: the full-body version is
-  // anatomically right, so it is the one used.
   return (
-    <svg
-      width="320"
-      height="210"
-      viewBox="0 0 320 210"
-      role="img"
-      aria-label="The right CPR position — heel of one hand in the centre of the chest, other hand on top, arms straight, elbows locked, shoulders over your hands"
-      className="mx-auto block h-auto w-full max-w-[320px] shrink-0"
+    <img
+      src={cprHandPosition}
+      alt="The right CPR position — heel of one hand in the centre of the chest, other hand on top, fingers laced, arms straight, elbows locked, shoulders over your hands"
+      className="mx-auto block h-auto w-full max-w-[560px] shrink-0"
       style={{ background: "#ffffff", border: "2px solid #2e2117", borderRadius: 12 }}
-    >
-      <title>The right CPR position — heel of one hand in the centre of the chest, other hand on top, arms straight, elbows locked, shoulders over your hands</title>
-      {/* Ground */}
-      <line x1="8" y1="182" x2="312" y2="182" stroke="#2e2117" strokeWidth="3" strokeLinecap="round" />
-      {/* The person on the ground, lying flat, head to the left */}
-      <rect x="245" y="154" width="58" height="20" rx="9" fill="#5a4632" stroke="#2e2117" strokeWidth="2" />
-      <rect x="60" y="148" width="185" height="30" rx="14" fill="#2f6f8f" stroke="#2e2117" strokeWidth="2" />
-      <circle cx="44" cy="160" r="13" fill="#e8b98a" stroke="#2e2117" strokeWidth="2" />
-      <circle cx="42" cy="156" r="12" fill="#2e2117" />
-      <circle cx="44" cy="161" r="11" fill="#e8b98a" />
-      {/* Rescuer, kneeling beside the body — shin folded back
-          along the ground, thigh up to the hip */}
-      <polyline points="200,172 246,176" fill="none" stroke="#2e2117" strokeWidth="13" strokeLinecap="round" />
-      <polyline points="200,172 246,176" fill="none" stroke="#4a4038" strokeWidth="9" strokeLinecap="round" />
-      <polyline points="205,130 200,172" fill="none" stroke="#2e2117" strokeWidth="16" strokeLinecap="round" />
-      <polyline points="205,130 200,172" fill="none" stroke="#4a4038" strokeWidth="11" strokeLinecap="round" />
-      <circle cx="200" cy="172" r="6" fill="#4a4038" stroke="#2e2117" strokeWidth="2" />
-      {/* Torso, leaning forward from the hip to the shoulder */}
-      <polyline points="205,130 150,62" fill="none" stroke="#2e2117" strokeWidth="26" strokeLinecap="round" />
-      <polyline points="205,130 150,62" fill="none" stroke="#d99a4e" strokeWidth="20" strokeLinecap="round" />
-      {/* Arm — one straight vertical line, shoulder to hands,
-          elbows locked, no bend anywhere */}
-      <polyline points="150,64 150,132" fill="none" stroke="#2e2117" strokeWidth="13" strokeLinecap="round" />
-      <polyline points="150,64 150,132" fill="none" stroke="#e8b98a" strokeWidth="9" strokeLinecap="round" />
-      {/* Shoulder, directly over the hands */}
-      <circle cx="150" cy="62" r="7" fill="#e8b98a" stroke="#2e2117" strokeWidth="2" />
-      {/* Hands, stacked on the centre of the chest */}
-      <rect x="132" y="136" width="36" height="12" rx="5" fill="#f2c184" stroke="#2e2117" strokeWidth="2" />
-      <rect x="134" y="126" width="32" height="12" rx="5" fill="#f2c184" stroke="#2e2117" strokeWidth="2" />
-      <g stroke="#2e2117" strokeWidth="2">
-        <line x1="142" y1="127" x2="142" y2="137" />
-        <line x1="150" y1="127" x2="150" y2="137" />
-        <line x1="158" y1="127" x2="158" y2="137" />
-      </g>
-      {/* Head, on the neck above the shoulder */}
-      <line x1="146" y1="56" x2="141" y2="46" stroke="#e8b98a" strokeWidth="8" strokeLinecap="round" />
-      <circle cx="136" cy="33" r="12" fill="#2e2117" />
-      <circle cx="137" cy="38" r="11" fill="#e8b98a" stroke="#2e2117" strokeWidth="2" />
-    </svg>
+    />
   );
 }
 

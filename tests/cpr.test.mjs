@@ -13,7 +13,7 @@
 // comments that record Richard's instruction.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
@@ -107,7 +107,7 @@ test("The hand choice: three positions, only the centre one is right, wrong does
   assert.ok(!/\bpic\b/i.test(step2Para), "the hand choice must not mention a pic");
 });
 
-test("One guide picture above Step 2 shows the right position — full body, anatomically right — and the three choice boxes are words only", () => {
+test("One guide picture above Step 2 shows the right position — the real photo Richard chose — and the three choice boxes are words only", () => {
   // Richard, 2026-12-06: the tiny pictures inside the
   // three little choice boxes never came out right —
   // squished beside the text, pale on pale, arms as 12 px
@@ -119,36 +119,40 @@ test("One guide picture above Step 2 shows the right position — full body, ana
   // No per-choice picture component any more.
   assert.ok(!game.includes("function HandFigure"), "there must be no per-choice hand picture component any more");
   assert.ok(!game.includes("<HandFigure"), "no hand choice must render a picture");
-  // The one guide picture: a drawn diagram, made here —
-  // no photo from the web.
+  // The one guide picture: the real photo Richard chose
+  // and cropped (2026-12-06) — hands stacked in the
+  // centre of the chest, manikin head to the left, arms
+  // straight down, fingers laced. The drawn cartoon that
+  // was here before looked like it was pushing on the
+  // mid-section and made the app look wonky, so it is
+  // gone. The photo is a local file, never a hotlink.
   assert.ok(game.includes("function CorrectPositionGuide"), "there must be one guide picture of the right position");
-  assert.ok(game.includes("<svg"), "the guide picture must be a drawn diagram");
+  assert.ok(game.includes('import cprHandPosition from "./assets/cpr-hand-position.jpg"'), "the guide picture must import the local photo file");
+  assert.ok(game.includes("<img"), "the guide picture must be a real photo, not a drawn diagram");
   const guideAt = game.indexOf("function CorrectPositionGuide");
   const guide = game.slice(guideAt, game.indexOf("export function CprGame", guideAt));
+  assert.ok(!guide.includes("<svg"), "the guide picture must not be a drawn SVG cartoon any more");
   assert.ok(!guide.includes("http"), "the guide picture must not come from a photo URL on the web");
-  // Full body, side view, anatomically right: the person
-  // kneels beside the body, leaning over it. The arm is
-  // one straight vertical line from the shoulder to the
-  // hands — elbows locked, no bend anywhere — and the
-  // shoulder sits directly over the hands, so the
-  // shoulders-over-hands position reads at a glance.
-  assert.ok(guide.includes('viewBox="0 0 320 210"'), "the guide must be a wide side view, with room for the whole body");
-  assert.ok(guide.includes('points="150,64 150,132"'), "the arm must be one straight vertical line, shoulder to hands — elbows locked, no bend");
-  assert.ok(guide.includes('cx="150" cy="62"'), "the shoulder must sit at x 150");
-  assert.ok(guide.includes('x="132"'), "the stacked hands must be centred on x 150, directly under the shoulder");
+  assert.ok(guide.includes("src={cprHandPosition}"), "the guide picture must show the local photo");
   assert.ok(guide.toLowerCase().includes("elbows locked"), "the guide must say the elbows are locked");
   assert.ok(guide.toLowerCase().includes("shoulders over your hands"), "the guide must say the shoulders are over the hands");
-  assert.ok(guide.includes("fingers laced"), "the guide must show the fingers laced and off the chest");
-  assert.ok(guide.includes('fill="#2f6f8f"'), "the person on the ground must be dark blue, so the pale hands stand out on it");
-  assert.ok(guide.includes('fill="#f2c184"'), "the hands must be a warm, visible colour with a dark outline");
-  // Big and visible on a phone: full width on its own
-  // row, centred, on a white panel with a dark border —
-  // never squeezed beside long text in a flex row, where
-  // a picture shrinks to almost nothing.
-  assert.ok(guide.includes('width="320"'), "the guide picture must be 320 wide, not a tiny box picture");
-  assert.ok(guide.includes("mx-auto"), "the guide picture must be centred on its own row");
-  assert.ok(guide.includes("shrink-0"), "the guide picture must not shrink in a flex row");
-  assert.ok(guide.includes('border: "2px solid #2e2117"'), "the guide picture must sit on a white panel with a dark border");
+  assert.ok(guide.includes("fingers laced"), "the guide must say the fingers are laced");
+  assert.ok(guide.includes("centre of the chest"), "the guide must say the heel is in the centre of the chest");
+  // Big enough to see (Richard, 2026-12-06: "Make sure
+  // it's big enough so people can see it please"): full
+  // width on its own row, centred, on a white panel with
+  // a dark border — never squeezed beside long text in a
+  // flex row, where a picture shrinks to almost nothing.
+  assert.ok(guide.includes("w-full"), "the guide photo must be full width, not a tiny box picture");
+  assert.ok(guide.includes("max-w-[560px]"), "the guide photo must be big — up to 560 wide on a wide screen");
+  assert.ok(guide.includes("mx-auto"), "the guide photo must be centred on its own row");
+  assert.ok(guide.includes("shrink-0"), "the guide photo must not shrink in a flex row");
+  assert.ok(guide.includes('border: "2px solid #2e2117"'), "the guide photo must sit on a white panel with a dark border");
+  // The photo file itself must be there, and be a real
+  // JPEG of a useful size — not a placeholder.
+  const photoPath = path.join(root, "client", "src", "assets", "cpr-hand-position.jpg");
+  assert.ok(existsSync(photoPath), "the CPR photo file must exist in client/src/assets/");
+  assert.ok(statSync(photoPath).size > 10000, "the CPR photo file must be a real photo, not an empty file");
   // Placement: above the choices, just under "Pick the
   // correct one.", and the three boxes are words only.
   const handsAt = gameJsx.indexOf('phase === "hands"');

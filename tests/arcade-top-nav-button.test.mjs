@@ -7,12 +7,14 @@
 // cottage, the garden and the gazebo on Home, so it needs
 // scrolling to reach — and Richard looked for it up top.
 // So there is now a second, always-visible route: an Arcade
-// button in the top nav, last in the row, to the right of
-// Muse, same NavTabButton size and shape as the other top
-// buttons. It is NOT a new tab — it calls the same
-// openArcade as the Home card and the search results,
-// opening the Arcade landing page (Ring Toss and Balloon
-// Pop, kept separate). The big Home card stays too.
+// button in the top nav, to the right of Muse, same
+// NavTabButton size and shape as the other top buttons. It is
+// NOT a new tab — it calls the same openArcade as the Home
+// card and the search results, opening the Arcade landing page
+// (Ring Toss and Balloon Pop, kept separate). The big Home card
+// stays too. (Richard, 2026-12-05, First Aid Basics: the First
+// Aid pill now sits after Arcade, last in the nav, so Arcade is
+// second-to-last — see first-aid-basics.test.mjs.)
 // Source-level tests.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -26,7 +28,7 @@ const app = src.slice(src.indexOf("export function App()"));
 const nav = src.slice(src.indexOf('<nav aria-label="Sections"'), src.indexOf("</nav>", src.indexOf('<nav aria-label="Sections"')) + 7);
 const home = src.slice(src.indexOf("function HomePage("), src.indexOf("function ResourcesPage("));
 
-test("Arcade button sits in the top nav, last, to the right of Muse, same shape as the other top buttons", () => {
+test("Arcade button sits in the top nav, to the right of Muse, same shape as the other top buttons", () => {
   assert.ok(nav.includes("Arcade"), "there must be an Arcade button in the top tab nav");
   assert.ok(nav.includes('ariaLabel="Arcade — just for fun, open The Arcade"'), "the Arcade button must say plainly that it opens The Arcade, just for fun");
   assert.ok(src.includes("aria-label={ariaLabel}"), "NavTabButton must render that label as the button's aria-label");
@@ -46,8 +48,17 @@ test("Arcade button sits in the top nav, last, to the right of Muse, same shape 
   assert.ok(siteMapAt !== -1 && siteMapAt < arcadeAt, "the Site Map button must come before the Arcade button");
   assert.ok(cozyAt !== -1 && cozyAt < arcadeAt, "the Cozy Room button must come before the Arcade button");
   assert.ok(loopAt !== -1 && arcadeAt > loopAt, "the Arcade button must come after the tab loop");
-  assert.ok(museAt !== -1 && museAt < arcadeAt, "the Muse button must come before the Arcade button, so Arcade sits last in the nav");
-  assert.ok(!nav.slice(arcadeAt).includes("<NavTabButton"), "no NavTabButton must come after the Arcade button, so Arcade is the last button in the nav");
+  assert.ok(museAt !== -1 && museAt < arcadeAt, "the Muse button must come before the Arcade button");
+  // Arcade used to be last; First Aid Basics now sits after it,
+  // last in the nav (Richard, 2026-12-05) — so exactly one
+  // NavTabButton follows Arcade, and it is the First Aid pill.
+  const afterArcade = nav.slice(arcadeAt);
+  assert.ok(afterArcade.includes('ariaLabel="First Aid Basics'), "the First Aid Basics pill must come after Arcade");
+  assert.equal(
+    (afterArcade.match(/<NavTabButton/g) || []).length,
+    1,
+    "only the First Aid Basics pill must come after the Arcade button",
+  );
   assert.ok(nav.includes("onClick={openArcade}"), "tapping Arcade must call openArcade");
   assert.ok(nav.includes("🎡"), "the Arcade button must carry the ferris-wheel mark so it reads as the Arcade at a glance");
   // Same blue as the big Home Arcade card.

@@ -184,3 +184,53 @@ test("Search finds First Aid Basics — 'first aid', 'abc', 'drowning', 'choking
   assert.ok(searchApp("drowning").some((r) => r.id === "first-aid-basics"), "“drowning” must find First Aid Basics");
   assert.ok(searchApp("choking").some((r) => r.id === "first-aid-basics"), "“choking” must find First Aid Basics");
 });
+
+// The top pill (Richard, 2026-12-05): the lower button alone
+// did not show where Richard looks — he looks at the top pill
+// row, and the lower button sits ~15 cards down Home. So First
+// Aid Basics is a top NavTabButton too, after Arcade, last in
+// the nav, following the Arcade / Gazebo / Muse pattern. White
+// background with a red cross, the universal first aid symbol.
+test("First Aid Basics is a top pill button, after Arcade, white with a red cross", () => {
+  const navStart = app.indexOf('<nav aria-label="Sections"');
+  const nav = app.slice(navStart, app.indexOf("</nav>", navStart));
+  assert.ok(navStart > 0, "the top nav must exist");
+  const arcade = nav.indexOf("Arcade");
+  const pillStart = nav.indexOf('ariaLabel="First Aid Basics');
+  assert.ok(pillStart > arcade, "the First Aid pill must come after Arcade, last in the nav");
+  const pillTag = nav.lastIndexOf("<NavTabButton", pillStart);
+  const pill = nav.slice(pillTag, nav.indexOf("</NavTabButton>", pillStart));
+  assert.ok(pill.includes("onClick={openFirstAid}"), "the top pill must open the manual with openFirstAid");
+  assert.ok(pill.includes('bg="#ffffff"'), "the top pill must have a white background");
+  assert.ok(pill.includes('border="#b91c1c"'), "the top pill must have a red border");
+  assert.ok(pill.includes('fill="#b91c1c"'), "the top pill must carry the red cross symbol");
+  assert.ok(pill.includes("First Aid Basics"), "the top pill must be labelled First Aid Basics");
+  assert.ok(
+    pill.includes('active={firstAidNavActive && tab === "home" && !siteMapOpen && !cozyRoomOpen}'),
+    "the top pill must light up while the manual is open",
+  );
+  // The lower "The tabs" button stays too, like Arcade / Gazebo
+  // / Muse — both a top button and a Home card.
+  assert.ok(home.includes('aria-label="First Aid Basics"'), "the lower First Aid button must stay");
+});
+
+test("The top pill lights up in openFirstAid and clears in the other nav handlers", () => {
+  assert.ok(
+    app.includes("const [firstAidNavActive, setFirstAidNavActive] = useState(false)"),
+    "there must be a firstAidNavActive state",
+  );
+  const open = app.slice(app.indexOf("const openFirstAid = () => {"));
+  assert.ok(open.includes("setFirstAidNavActive(true)"), "openFirstAid must light the top pill");
+  for (const handler of ["const openArcade = () => {", "const openMuse = () => {", "const goToTab = (t: TabId) => {"]) {
+    const body = app.slice(app.indexOf(handler), app.indexOf(handler) + 1200);
+    assert.ok(body.includes("setFirstAidNavActive(false)"), `${handler} must clear the First Aid pill`);
+  }
+  assert.ok(
+    app.includes("onFirstAidClose={() => setFirstAidNavActive(false)}"),
+    "closing the manual must un-light the top pill, like onArcadeClose",
+  );
+  assert.ok(
+    home.includes("onFirstAidClose?.()"),
+    "the manual's Back to Home must call onFirstAidClose",
+  );
+});

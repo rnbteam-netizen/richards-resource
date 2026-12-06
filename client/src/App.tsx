@@ -7993,7 +7993,7 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
   );
 }
 
-function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest, arcadeRequest, onArcadeClose, firstAidRequest }: {
+function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest, arcadeRequest, onArcadeClose, firstAidRequest, onFirstAidClose }: {
   profiles: Profile[];
   logs: LogEntry[];
   pointEvents: PointEvent[];
@@ -8026,6 +8026,11 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   // overlay, like the Arcade, so a search result from
   // another tab must open it, not just land on Home.
   firstAidRequest?: number;
+  // Closing First Aid Basics from the top button (Richard,
+  // 2026-12-05): the top First Aid button lights up while
+  // the manual is open, so leaving it must un-light it
+  // again — same as onArcadeClose for the Arcade.
+  onFirstAidClose?: () => void;
 }) {
   const { byTab, total } = usePoints();
   // Opened from the top "Muse" button: scroll the Muse card
@@ -8075,10 +8080,10 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
     setFirstAidOpen(false);
   }, [arcadeRequest]);
   // First Aid Basics (Richard, 2026-12-05): the horizontal
-  // button mixed in with the other tab buttons opens
-  // this manual — a Home overlay, like the Arcade, not a new
-  // top tab. Opened from search the same way as the Arcade,
-  // once per request.
+  // button mixed in with the other tab buttons, and the top
+  // pill button after Arcade, open this manual — a Home
+  // overlay, like the Arcade, not a new top tab. Opened from
+  // search the same way as the Arcade, once per request.
   const [firstAidOpen, setFirstAidOpen] = useState(false);
   const lastFirstAidRequestRef = useRef(0);
   useEffect(() => {
@@ -8106,7 +8111,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
     return <ArcadePage onGoHome={() => { setArcadeOpen(false); onArcadeClose?.(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />;
   }
   if (firstAidOpen) {
-    return <FirstAidBasicsPage onGoHome={() => { setFirstAidOpen(false); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />;
+    return <FirstAidBasicsPage onGoHome={() => { setFirstAidOpen(false); onFirstAidClose?.(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />;
   }
   return (
     <div>
@@ -8639,6 +8644,7 @@ export function App() {
     setCheckinNavActive(false);
     setMuseNavActive(false);
     setArcadeNavActive(false);
+    setFirstAidNavActive(false);
     setSiteMapRequest((n) => n + 1);
     setShowTerms(false);
     setSurfCategory(null);
@@ -8680,6 +8686,7 @@ export function App() {
     setCheckinNavActive(false);
     setMuseNavActive(false);
     setArcadeNavActive(false);
+    setFirstAidNavActive(false);
     setTab(siteMapReturnTab);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
@@ -8709,6 +8716,7 @@ export function App() {
     setCheckinNavActive(true);
     setMuseNavActive(false);
     setArcadeNavActive(false);
+    setFirstAidNavActive(false);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setSpiritGuideOpen(false);
@@ -8730,6 +8738,7 @@ export function App() {
     setCheckinNavActive(false);
     setMuseNavActive(false);
     setArcadeNavActive(false);
+    setFirstAidNavActive(false);
     setTab(checkinReturnTab);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
@@ -8749,6 +8758,7 @@ export function App() {
     setMuseRequest((n) => n + 1);
     setMuseNavActive(true);
     setArcadeNavActive(false);
+    setFirstAidNavActive(false);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setCheckinNavActive(false);
@@ -8774,6 +8784,7 @@ export function App() {
   const openArcade = () => {
     setArcadeRequest((n) => n + 1);
     setArcadeNavActive(true);
+    setFirstAidNavActive(false);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setCheckinNavActive(false);
@@ -8791,8 +8802,10 @@ export function App() {
   // HomePage opens the First Aid Basics manual itself. It
   // is not a tab, and it pays no points.
   const [firstAidRequest, setFirstAidRequest] = useState(0);
+  const [firstAidNavActive, setFirstAidNavActive] = useState(false);
   const openFirstAid = () => {
     setFirstAidRequest((n) => n + 1);
+    setFirstAidNavActive(true);
     setArcadeNavActive(false);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
@@ -8851,6 +8864,7 @@ export function App() {
     setCheckinNavActive(false);
     setMuseNavActive(false);
     setArcadeNavActive(false);
+    setFirstAidNavActive(false);
     setCozyRoomOpen(false);
     setShowTerms(false);
     setSurfCategory(null);
@@ -8872,6 +8886,7 @@ export function App() {
     setCheckinNavActive(false);
     setMuseNavActive(false);
     setArcadeNavActive(false);
+    setFirstAidNavActive(false);
     setSpiritGuideOpen(false);
     setCozyRoomOpen(false);
     setTab(t);
@@ -9053,7 +9068,7 @@ export function App() {
               last, to the right of Help & Resources. */}
           <NavTabButton
             active={tab === "home" && !siteMapOpen && !cozyRoomOpen}
-            onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setArcadeNavActive(false); setTab("home"); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
+            onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setArcadeNavActive(false); setFirstAidNavActive(false); setTab("home"); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
             bg={TAB_PASTELS.home.inactiveBg}
             border={TAB_PASTELS.home.border}
             activeBg={TAB_PASTELS.home.activeBg}
@@ -9102,7 +9117,7 @@ export function App() {
               <NavTabButton
                 key={t.id}
                 active={isActive}
-                onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setArcadeNavActive(false); setTab(t.id); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
+                onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setArcadeNavActive(false); setFirstAidNavActive(false); setTab(t.id); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
                 bg={pastel.inactiveBg}
                 border={pastel.border}
                 activeBg={pastel.activeBg}
@@ -9205,6 +9220,32 @@ export function App() {
           >
             <span aria-hidden="true">🎡</span>
             Arcade
+          </NavTabButton>
+          {/* First Aid Basics — a real top button, last in the
+              nav, to the right of Arcade (Richard, 2026-12-05:
+              "they could tap it up there and people can see
+              that we're offering first aid in the app right
+              there, life saving measures"). Same NavTabButton
+              size and shape as the other top buttons. It is
+              not a tab: one tap opens Home and opens the First
+              Aid Basics manual — the A B Cs, plus drowning,
+              choking, and CPR — the same openFirstAid as the
+              Home card and the search results. No points for
+              tapping it. White background with a red cross,
+              the universal first aid symbol (Richard,
+              2026-12-05: "You can use the first aid symbol
+              if you want"). */}
+          <NavTabButton
+            active={firstAidNavActive && tab === "home" && !siteMapOpen && !cozyRoomOpen}
+            onClick={openFirstAid}
+            bg="#ffffff"
+            border="#b91c1c"
+            activeBg="#fde8e8"
+            activeBorder="#b91c1c"
+            ariaLabel="First Aid Basics — the A B Cs, open the first aid manual"
+          >
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><rect x="6" y="1" width="4" height="14" fill="#b91c1c" /><rect x="1" y="6" width="14" height="4" fill="#b91c1c" /></svg>
+            First Aid Basics
           </NavTabButton>
         </nav>
 
@@ -9320,7 +9361,7 @@ export function App() {
             {state.isPending && <p className="text-[var(--dim)]">Loading your plans and logs…</p>}
             {state.isError && <p className="text-[var(--crisis)]">Couldn't load your saved data. <button type="button" className="underline" onClick={() => state.refetch()}>Try again</button></p>}
             {state.isSuccess && tab === "home" && (
-              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} arcadeRequest={arcadeRequest} onArcadeClose={() => setArcadeNavActive(false)} firstAidRequest={firstAidRequest} />
+              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} arcadeRequest={arcadeRequest} onArcadeClose={() => setArcadeNavActive(false)} firstAidRequest={firstAidRequest} onFirstAidClose={() => setFirstAidNavActive(false)} />
             )}
             {state.isSuccess && tab === "resources" && <ResourcesPage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onTerms={() => setShowTerms(true)} />}
             {tab === "wellbeing" && <WellbeingPage onGoGazebo={openGazebo} />}

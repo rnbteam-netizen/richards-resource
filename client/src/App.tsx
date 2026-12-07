@@ -8604,10 +8604,12 @@ export function App() {
   useEffect(() => {
     saveLastPlace(LOCAL_STORAGE_ADAPTER, tab);
   }, [tab]);
-  // Full cover page (Richard, 2026-11-16): on first open the cottage
-  // is all you see, until you tap the door or skip. After that the
-  // flag is set and returning visitors go straight to Home.
-  const [welcomeEntered, setWelcomeEntered] = useState(() => safeLocalGet(WELCOME_KEY) === "seen");
+  // Welcome cover (Richard, 2026-12-07): no cover first — people
+  // land straight on Home, where all the tabs are. The cottage
+  // is still on Home, a tiny scroll down. One less tap, one less
+  // reason to say no. So first visit starts entered, and the
+  // cover below never blocks.
+  const [welcomeEntered, setWelcomeEntered] = useState(true);
   const enterWelcome = () => {
     safeLocalSet(WELCOME_KEY, "seen");
     setWelcomeEntered(true);

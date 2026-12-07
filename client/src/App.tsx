@@ -7993,7 +7993,7 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
   );
 }
 
-function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest, arcadeRequest, onArcadeClose, firstAidRequest, onFirstAidClose }: {
+function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest, arcadeRequest, onArcadeClose, firstAidRequest, homeRequest, onFirstAidClose }: {
   profiles: Profile[];
   logs: LogEntry[];
   pointEvents: PointEvent[];
@@ -8026,6 +8026,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   // overlay, like the Arcade, so a search result from
   // another tab must open it, not just land on Home.
   firstAidRequest?: number;
+  homeRequest?: number;
   // Closing First Aid Basics from the top button (Richard,
   // 2026-12-05): the top First Aid button lights up while
   // the manual is open, so leaving it must un-light it
@@ -8092,6 +8093,19 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
     setFirstAidOpen(true);
     setArcadeOpen(false);
   }, [firstAidRequest]);
+  // Home button (Richard, 2026-12-06): tapping Home while already
+  // on Home must close any Home overlay — Arcade, First Aid,
+  // garden, Cozy Room — and stay on Home, not land on the Arcade.
+  const lastHomeRequestRef = useRef(0);
+  useEffect(() => {
+    if (!homeRequest || homeRequest === lastHomeRequestRef.current) return;
+    lastHomeRequestRef.current = homeRequest;
+    setArcadeOpen(false);
+    setFirstAidOpen(false);
+    setGardenOpen(false);
+    setCozyOpen(false);
+  }, [homeRequest]);
+  
   const today = localDay();
   const summaries = (Object.keys(CAT_LABEL) as Category[]).map((c) => {
     const p = profiles.find((x) => x.category === c);
@@ -8780,6 +8794,7 @@ export function App() {
   // openArcade, called from the top nav button after Muse,
   // lights that button while the Arcade is open.
   const [arcadeRequest, setArcadeRequest] = useState(0);
+  const [homeRequest, setHomeRequest] = useState(0);
   const [arcadeNavActive, setArcadeNavActive] = useState(false);
   const openArcade = () => {
     setArcadeRequest((n) => n + 1);
@@ -9068,7 +9083,7 @@ export function App() {
               last, to the right of Help & Resources. */}
           <NavTabButton
             active={tab === "home" && !siteMapOpen && !cozyRoomOpen}
-            onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setArcadeNavActive(false); setFirstAidNavActive(false); setTab("home"); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
+            onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setArcadeNavActive(false); setFirstAidNavActive(false); setTab("home"); setShowTerms(false); setSurfCategory(null); setPendingRide(null); setHomeRequest((n) => n + 1); if (typeof window !== "undefined") window.scrollTo(0, 0); }}
             bg={TAB_PASTELS.home.inactiveBg}
             border={TAB_PASTELS.home.border}
             activeBg={TAB_PASTELS.home.activeBg}
@@ -9361,7 +9376,7 @@ export function App() {
             {state.isPending && <p className="text-[var(--dim)]">Loading your plans and logs…</p>}
             {state.isError && <p className="text-[var(--crisis)]">Couldn't load your saved data. <button type="button" className="underline" onClick={() => state.refetch()}>Try again</button></p>}
             {state.isSuccess && tab === "home" && (
-              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} arcadeRequest={arcadeRequest} onArcadeClose={() => setArcadeNavActive(false)} firstAidRequest={firstAidRequest} onFirstAidClose={() => setFirstAidNavActive(false)} />
+              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} arcadeRequest={arcadeRequest} homeRequest={homeRequest} onArcadeClose={() => setArcadeNavActive(false)} firstAidRequest={firstAidRequest} onFirstAidClose={() => setFirstAidNavActive(false)} />
             )}
             {state.isSuccess && tab === "resources" && <ResourcesPage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onTerms={() => setShowTerms(true)} />}
             {tab === "wellbeing" && <WellbeingPage onGoGazebo={openGazebo} />}

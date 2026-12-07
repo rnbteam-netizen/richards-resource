@@ -8614,9 +8614,12 @@ export function App() {
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
   const [showTerms, setShowTerms] = useState(false);
-  // Agree gate state (Richard, 2026-11-23): false on first visit
-  // on this device/browser, true once Agree has been tapped.
-  const [termsAgreed, setTermsAgreed] = useState(() => safeLocalGet(TERMS_AGREED_KEY) === "agreed");
+  // Terms (Richard, 2026-12-06): no agree gate — the Terms were
+  // a roadblock before people had even seen the app, and new
+  // visitors would not agree to something unseen. Terms stay
+  // in the app (footer / Terms page); using the app is agreement.
+  // So first visit starts agreed, and the gate below never blocks.
+  const [termsAgreed, setTermsAgreed] = useState(true);
   const agreeToTerms = () => {
     safeLocalSet(TERMS_AGREED_KEY, "agreed");
     setTermsAgreed(true);

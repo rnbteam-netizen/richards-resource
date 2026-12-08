@@ -4212,27 +4212,6 @@ function DailyCheckin({ pointEvents }: { pointEvents: PointEvent[] }) {
   );
 }
 
-// Add to Home Screen (Richard, 2026-11-12): a short hint on Home so
-// people can put RR on their phone like an app. The manifest
-// (client/public/manifest.webmanifest, short_name "RR", cottage icon)
-// makes the browser offer "Add to Home Screen" / "Install"; this hint
-// just tells them where to find it. No app store, no download, no
-// tracking — RR opens full-screen from the home screen and updates
-// automatically, like the site itself.
-function AddToHomeScreenHint() {
-  return (
-    <div className="felt-soft mb-5 flex gap-3 rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--surface)] p-4" role="region" aria-label="Add RR to your home screen">
-      <img src="/icons/icon-192.png" alt="" aria-hidden="true" className="h-12 w-12 shrink-0 rounded-xl" />
-      <div>
-        <p className="font-display text-base font-bold text-[var(--text)]">Add RR to your home screen</p>
-        <p className="mt-0.5 text-sm leading-relaxed text-[var(--text)]">
-          It takes a few taps, not one touch: in Chrome, tap the three dots, then <strong>Add to Home Screen</strong>, then <strong>Add</strong>. RR opens full-screen, like an app, and updates automatically.
-        </p>
-      </div>
-    </div>
-  );
-}
-
 // Contact for feedback (Richard, 2026-11-15, note 20): a small
 // tap-to-email link, in Help & Resources and in the footer. Nothing
 // required, no account, no form, no gate in front of help.
@@ -8259,7 +8238,6 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
           area, never before the cottage, never blocking help. */}
       <CheckInCard pointEvents={pointEvents} focusRequest={checkinRequest} returnLabel={checkinReturnLabel} onBack={onCheckinBack} onGoHome={() => onGo("home")} />
       <WhatsNewBanner />
-      <AddToHomeScreenHint />
       {/* Tagline (Richard, 2026-11-12): "Making the world 🌎 a happier
           place" — right above the banner on Home, and in the footer. */}
       <p className="mb-4 text-center font-display text-lg font-bold text-[var(--accent)]">Making the world 🌎 a happier place ❤️</p>

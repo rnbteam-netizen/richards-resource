@@ -60,6 +60,28 @@ const CAT_LABEL: Record<Category, string> = {
   codependency: "Codependency",
 };
 
+
+// Personal AI agent — a landing panel with a choice of AI agents, not one agent straight away (Richard, 2026-12-07).
+// Follows the Arcade landing pattern in ArcadePage.tsx: a heading, an intro line, a list of choices, then Back to Home.
+function AiAgentPanel({ onBack }: { onBack: () => void }) {
+  return (
+    <div className="min-h-screen bg-[#fff8e6] text-black">
+      <div className="mx-auto max-w-3xl px-4 pb-16 pt-10">
+        <h1 className="text-center font-display text-4xl font-black text-[#2b2110]">Personal AI agent</h1>
+        <p className="mt-3 text-center text-lg font-bold text-[#2b2110]">An AI agent is not a substitute for professional help.</p>
+        <div className="mt-4 space-y-4">
+          <a href="https://muse.ai" target="_blank" rel="noopener noreferrer" className="block rounded-2xl border-2 border-[#2b2110] bg-white p-4 text-center text-xl font-bold text-[#2b2110]">Muse</a>
+          <a href="https://grok.com" target="_blank" rel="noopener noreferrer" className="block rounded-2xl border-2 border-[#2b2110] bg-white p-4 text-center text-xl font-bold text-[#2b2110]">Grok</a>
+          <a href="https://chatgpt.com" target="_blank" rel="noopener noreferrer" className="block rounded-2xl border-2 border-[#2b2110] bg-white p-4 text-center text-xl font-bold text-[#2b2110]">ChatGPT</a>
+          <a href="https://claude.ai" target="_blank" rel="noopener noreferrer" className="block rounded-2xl border-2 border-[#2b2110] bg-white p-4 text-center text-xl font-bold text-[#2b2110]">Claude</a>
+          <a href="https://gemini.google.com" target="_blank" rel="noopener noreferrer" className="block rounded-2xl border-2 border-[#2b2110] bg-white p-4 text-center text-xl font-bold text-[#2b2110]">Gemini</a>
+          <a href="https://copilot.microsoft.com" target="_blank" rel="noopener noreferrer" className="block rounded-2xl border-2 border-[#2b2110] bg-white p-4 text-center text-xl font-bold text-[#2b2110]">Copilot</a>
+        </div>
+        <button className="mx-auto mt-8 flex h-12 w-full max-w-sm items-center justify-center rounded-full border-2 border-[#2b2110] bg-[#ffffff] px-6 text-xl font-bold" onClick={onBack}>Back to Home</button>
+      </div>
+    </div>
+  );
+}
 /* ---------- points: Richard's system — no maximum, every touch counts ---------- */
 
 // Points follow Richard's rules: there is no maximum total, and one
@@ -7993,7 +8015,7 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
   );
 }
 
-function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest, arcadeRequest, onArcadeClose, firstAidRequest, homeRequest, onFirstAidClose }: {
+function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest, arcadeRequest, onArcadeClose, firstAidRequest, homeRequest, onFirstAidClose, aiAgentRequest, onAiAgentClose }: {
   profiles: Profile[];
   logs: LogEntry[];
   pointEvents: PointEvent[];
@@ -8031,7 +8053,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   // 2026-12-05): the top First Aid button lights up while
   // the manual is open, so leaving it must un-light it
   // again — same as onArcadeClose for the Arcade.
-  onFirstAidClose?: () => void;
+  onFirstAidClose?: () => void; aiAgentRequest?: number; onAiAgentClose?: () => void;
 }) {
   const { byTab, total } = usePoints();
   // Opened from the top "Muse" button: scroll the Muse card
@@ -8078,21 +8100,21 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
     if (!arcadeRequest || arcadeRequest === lastArcadeRequestRef.current) return;
     lastArcadeRequestRef.current = arcadeRequest;
     setArcadeOpen(true);
-    setFirstAidOpen(false);
+    setFirstAidOpen(false); setAiAgentOpen(false);
   }, [arcadeRequest]);
   // First Aid Basics (Richard, 2026-12-05): the horizontal
   // button mixed in with the other tab buttons, and the top
   // pill button after Arcade, open this manual — a Home
   // overlay, like the Arcade, not a new top tab. Opened from
   // search the same way as the Arcade, once per request.
-  const [firstAidOpen, setFirstAidOpen] = useState(false);
-  const lastFirstAidRequestRef = useRef(0);
+  const [firstAidOpen, setFirstAidOpen] = useState(false); const [aiAgentOpen, setAiAgentOpen] = useState(false);
+  const lastFirstAidRequestRef = useRef(0); const lastAiAgentRequestRef = useRef(0);
   useEffect(() => {
     if (!firstAidRequest || firstAidRequest === lastFirstAidRequestRef.current) return;
     lastFirstAidRequestRef.current = firstAidRequest;
     setFirstAidOpen(true);
     setArcadeOpen(false);
-  }, [firstAidRequest]);
+  }, [firstAidRequest]); useEffect(() => { if (!aiAgentRequest || aiAgentRequest === lastAiAgentRequestRef.current) return; lastAiAgentRequestRef.current = aiAgentRequest; setAiAgentOpen(true); setArcadeOpen(false); setFirstAidOpen(false); if (typeof window !== "undefined") window.scrollTo(0, 0); }, [aiAgentRequest]);
   // Home button (Richard, 2026-12-06): tapping Home while already
   // on Home must close any Home overlay — Arcade, First Aid,
   // garden, Cozy Room — and stay on Home, not land on the Arcade.
@@ -8101,7 +8123,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
     if (!homeRequest || homeRequest === lastHomeRequestRef.current) return;
     lastHomeRequestRef.current = homeRequest;
     setArcadeOpen(false);
-    setFirstAidOpen(false);
+    setFirstAidOpen(false); setAiAgentOpen(false);
     setGardenOpen(false);
     setCozyOpen(false);
   }, [homeRequest]);
@@ -8124,8 +8146,8 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   if (arcadeOpen) {
     return <ArcadePage onGoHome={() => { setArcadeOpen(false); onArcadeClose?.(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />;
   }
-  if (firstAidOpen) {
-    return <FirstAidBasicsPage onGoHome={() => { setFirstAidOpen(false); onFirstAidClose?.(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />;
+  if (aiAgentOpen) { return <AiAgentPanel onBack={() => { setAiAgentOpen(false); onAiAgentClose?.(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />; } if (firstAidOpen) {
+    return <FirstAidBasicsPage onGoHome={() => { setFirstAidOpen(false); setAiAgentOpen(false); onFirstAidClose?.(); if (typeof window !== "undefined") window.scrollTo(0, 0); }} />;
   }
   return (
     <div>
@@ -8663,7 +8685,7 @@ export function App() {
     setCheckinNavActive(false);
     setMuseNavActive(false);
     setArcadeNavActive(false);
-    setFirstAidNavActive(false);
+    setFirstAidNavActive(false); setAiAgentNavActive(false);
     setSiteMapRequest((n) => n + 1);
     setShowTerms(false);
     setSurfCategory(null);
@@ -8705,7 +8727,7 @@ export function App() {
     setCheckinNavActive(false);
     setMuseNavActive(false);
     setArcadeNavActive(false);
-    setFirstAidNavActive(false);
+    setFirstAidNavActive(false); setAiAgentNavActive(false);
     setTab(siteMapReturnTab);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
@@ -8735,7 +8757,7 @@ export function App() {
     setCheckinNavActive(true);
     setMuseNavActive(false);
     setArcadeNavActive(false);
-    setFirstAidNavActive(false);
+    setFirstAidNavActive(false); setAiAgentNavActive(false);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setSpiritGuideOpen(false);
@@ -8757,7 +8779,7 @@ export function App() {
     setCheckinNavActive(false);
     setMuseNavActive(false);
     setArcadeNavActive(false);
-    setFirstAidNavActive(false);
+    setFirstAidNavActive(false); setAiAgentNavActive(false);
     setTab(checkinReturnTab);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
@@ -8775,9 +8797,9 @@ export function App() {
   const [museNavActive, setMuseNavActive] = useState(false);
   const openMuse = () => {
     setMuseRequest((n) => n + 1);
-    setMuseNavActive(true);
+    setMuseNavActive(true); setAiAgentNavActive(false);
     setArcadeNavActive(false);
-    setFirstAidNavActive(false);
+    setFirstAidNavActive(false); setAiAgentNavActive(false);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setCheckinNavActive(false);
@@ -8803,8 +8825,8 @@ export function App() {
   const [arcadeNavActive, setArcadeNavActive] = useState(false);
   const openArcade = () => {
     setArcadeRequest((n) => n + 1);
-    setArcadeNavActive(true);
-    setFirstAidNavActive(false);
+    setArcadeNavActive(true); setAiAgentNavActive(false);
+    setFirstAidNavActive(false); setAiAgentNavActive(false);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
     setCheckinNavActive(false);
@@ -8822,10 +8844,10 @@ export function App() {
   // HomePage opens the First Aid Basics manual itself. It
   // is not a tab, and it pays no points.
   const [firstAidRequest, setFirstAidRequest] = useState(0);
-  const [firstAidNavActive, setFirstAidNavActive] = useState(false);
+  const [firstAidNavActive, setFirstAidNavActive] = useState(false); const [aiAgentRequest, setAiAgentRequest] = useState(0); const [aiAgentNavActive, setAiAgentNavActive] = useState(false);
   const openFirstAid = () => {
     setFirstAidRequest((n) => n + 1);
-    setFirstAidNavActive(true);
+    setFirstAidNavActive(true); setAiAgentNavActive(false);
     setArcadeNavActive(false);
     setSiteMapOpen(false);
     setGazeboNavActive(false);
@@ -8839,7 +8861,7 @@ export function App() {
     setPendingRide(null);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
   };
-  // Cozy Room nav point (Richard, 2026-11-27): "add a Cozy Room
+  const openAiAgent = () => { setAiAgentRequest((n) => n + 1); setAiAgentNavActive(true); setMuseNavActive(false); setArcadeNavActive(false); setFirstAidNavActive(false); setSiteMapOpen(false); setGazeboNavActive(false); setCheckinNavActive(false); setSpiritGuideOpen(false); setCozyRoomOpen(false); setTab("home"); setShowTerms(false); setSurfCategory(null); setPendingRide(null); if (typeof window !== "undefined") window.scrollTo(0, 0); }; // Cozy Room nav point (Richard, 2026-11-27): "add a Cozy Room
   // nav point. That makes more sense" — he had to do a bit of
   // scrolling and buttons to find the Cozy Room, and it is one of
   // our best features. So it is a button at the top, next to Home
@@ -8884,7 +8906,7 @@ export function App() {
     setCheckinNavActive(false);
     setMuseNavActive(false);
     setArcadeNavActive(false);
-    setFirstAidNavActive(false);
+    setFirstAidNavActive(false); setAiAgentNavActive(false);
     setCozyRoomOpen(false);
     setShowTerms(false);
     setSurfCategory(null);
@@ -8906,7 +8928,7 @@ export function App() {
     setCheckinNavActive(false);
     setMuseNavActive(false);
     setArcadeNavActive(false);
-    setFirstAidNavActive(false);
+    setFirstAidNavActive(false); setAiAgentNavActive(false);
     setSpiritGuideOpen(false);
     setCozyRoomOpen(false);
     setTab(t);
@@ -9088,7 +9110,7 @@ export function App() {
               last, to the right of Help & Resources. */}
           <NavTabButton
             active={tab === "home" && !siteMapOpen && !cozyRoomOpen}
-            onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setArcadeNavActive(false); setFirstAidNavActive(false); setTab("home"); setShowTerms(false); setSurfCategory(null); setPendingRide(null); setHomeRequest((n) => n + 1); if (typeof window !== "undefined") window.scrollTo(0, 0); }}
+            onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setArcadeNavActive(false); setFirstAidNavActive(false); setAiAgentNavActive(false); setTab("home"); setShowTerms(false); setSurfCategory(null); setPendingRide(null); setHomeRequest((n) => n + 1); if (typeof window !== "undefined") window.scrollTo(0, 0); }}
             bg={TAB_PASTELS.home.inactiveBg}
             border={TAB_PASTELS.home.border}
             activeBg={TAB_PASTELS.home.activeBg}
@@ -9137,7 +9159,7 @@ export function App() {
               <NavTabButton
                 key={t.id}
                 active={isActive}
-                onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setArcadeNavActive(false); setFirstAidNavActive(false); setTab(t.id); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
+                onClick={() => { setSiteMapOpen(false); setCozyRoomOpen(false); setMuseNavActive(false); setArcadeNavActive(false); setFirstAidNavActive(false); setAiAgentNavActive(false); setTab(t.id); setShowTerms(false); setSurfCategory(null); setPendingRide(null); }}
                 bg={pastel.inactiveBg}
                 border={pastel.border}
                 activeBg={pastel.activeBg}
@@ -9195,26 +9217,26 @@ export function App() {
             <span aria-hidden="true">✓</span>
             Check in
           </NavTabButton>
-          {/* Muse — a real top button, last in the nav, to the
+          {/* Personal AI agent — a real top button, last in the nav, to the
               right of Check in (Richard, 2026-12-01: "we could
               add a 'Talk to Muse AI' button, with the other
               options"). Same NavTabButton size and shape as the
               other top buttons. It is not a tab: one tap opens
-              Home, scrolled to the Muse card in "The tabs" list
-              on Home, where the brief explanation and the link
-              out to Muse reside with the other cards. No points
+              Home and opens the Personal AI agent landing panel,
+              with a disclaimer and links to Muse, Grok, ChatGPT,
+              Claude, Gemini and Copilot. No points
               for tapping it. */}
           <NavTabButton
-            active={museNavActive && tab === "home" && !siteMapOpen && !cozyRoomOpen}
-            onClick={openMuse}
+            active={aiAgentNavActive && tab === "home" && !siteMapOpen && !cozyRoomOpen}
+            onClick={openAiAgent}
             bg="#e8e6f7"
             border="#b3aee0"
             activeBg="#cfc9f0"
             activeBorder="#7a6fc0"
-            ariaLabel="Muse — find the link to Muse"
+            ariaLabel="Personal AI agent — choose an AI agent"
           >
             <span aria-hidden="true">💬</span>
-            Muse
+            Personal AI agent
           </NavTabButton>
           {/* Arcade — a real top button, last in the nav, to the
               right of Muse (Richard, 2026-12-05: "Looks pretty,
@@ -9381,7 +9403,7 @@ export function App() {
             {state.isPending && <p className="text-[var(--dim)]">Loading your plans and logs…</p>}
             {state.isError && <p className="text-[var(--crisis)]">Couldn't load your saved data. <button type="button" className="underline" onClick={() => state.refetch()}>Try again</button></p>}
             {state.isSuccess && tab === "home" && (
-              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} arcadeRequest={arcadeRequest} homeRequest={homeRequest} onArcadeClose={() => setArcadeNavActive(false)} firstAidRequest={firstAidRequest} onFirstAidClose={() => setFirstAidNavActive(false)} />
+              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} arcadeRequest={arcadeRequest} homeRequest={homeRequest} onArcadeClose={() => setArcadeNavActive(false)} firstAidRequest={firstAidRequest} onFirstAidClose={() => setFirstAidNavActive(false)} aiAgentRequest={aiAgentRequest} onAiAgentClose={() => setAiAgentNavActive(false)} />
             )}
             {state.isSuccess && tab === "resources" && <ResourcesPage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onTerms={() => setShowTerms(true)} />}
             {tab === "wellbeing" && <WellbeingPage onGoGazebo={openGazebo} />}
@@ -9409,5 +9431,4 @@ export function App() {
       </main>
     </div>
     </PointsContext.Provider>
-  );
-}
+    );}

@@ -693,7 +693,7 @@ function YourDataSection({ profiles, logs, pointEvents, dayMarks }: {
 function TabPointsChip({ tab }: { tab: PointTab }) {
   const { byTab, lastAward } = usePoints();
   const n = byTab[tab] ?? 0;
-  const recent = lastAward && lastAward.tab === tab && Date.now() - lastAward.at < 6000 ? lastAward : null;
+  const recent = lastAward && lastAward.tab === tab && Date.now() - lastAward.at < 6000 ? lastAward : null; /* On a section tab, keep only a skinny one-line score (Richard, 2026-12-07): the full card pushed each section's own content about three phone screens down. Home keeps the full card. */ if (tab !== "home") { return (<p className="mb-3 text-sm font-semibold text-[var(--text)]" aria-live="polite">★ {n} {n === 1 ? "point" : "points"} in this tab</p>); }
   return (
     <div className="felt-soft mb-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius)] bg-[var(--amber-soft)] px-4 py-2.5" aria-live="polite">
       <span className="font-semibold text-[var(--text)]">★ {n} {n === 1 ? "point" : "points"} in this tab</span>
@@ -9291,11 +9291,11 @@ export function App() {
           </NavTabButton>
         </nav>
 
-        {/* Search (Richard, 2026-11-21): on every tab, right under
-            the tab buttons, so it is there wherever you are. */}
-        <div className="mt-4">
+        {/* Search (Richard, 2026-11-21; Home only from 2026-12-07): on Home, right under
+            the tab buttons, so it is there on Home. */}
+        {tab === "home" && (<div className="mt-4">
           <SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} onOpenMuse={openMuse} onOpenArcade={openArcade} onOpenFirstAid={openFirstAid} />
-        </div>
+        </div>)}
 
         {/* Welcome back (Richard, 2026-11-21): shown only when the
             app defaulted to the tab you left off on. It names the
@@ -9310,7 +9310,7 @@ export function App() {
           </div>
         )}
 
-        <div className="felt-soft mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius)] bg-[var(--amber-soft)] px-4 py-2.5" aria-live="polite">
+        {tab === "home" && (<div className="felt-soft mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius)] bg-[var(--amber-soft)] px-4 py-2.5" aria-live="polite">
           <span className="font-display text-lg font-bold text-[var(--text)]">★ {displayTotal} points</span>
           {lastAward && Date.now() - lastAward.at < 6000 && lastAward.points > 0 && (
             <span className="text-sm font-semibold text-[var(--accent)]">+{lastAward.points} just now — {POINT_ACTION_LABEL[lastAward.action].toLowerCase()} in {POINT_TAB_LABEL[lastAward.tab]}.</span>
@@ -9319,10 +9319,10 @@ export function App() {
             <span className="text-sm font-semibold text-[var(--accent)]">{lastAward.points} — a slip in {POINT_TAB_LABEL[lastAward.tab]}. Slips are part of recovery; you're still here, and that counts.</span>
           )}
           <span className="text-sm text-[var(--dim)]">No maximum — every tap +1, each field +5, a quit date +50, each good day +100.</span>
-        </div>
+        </div>)}
 
-        <SaveStatusBar isError={state.isError} lastSavedAt={lastSavedAt} pendingCount={pendingTouches} />
-        <PrivacyStrip />
+        {tab === "home" && (<SaveStatusBar isError={state.isError} lastSavedAt={lastSavedAt} pendingCount={pendingTouches} />)}
+        {tab === "home" && (<PrivacyStrip />)}
 
         {surfCategory && (
           <div className="mt-6">

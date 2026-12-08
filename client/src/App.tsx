@@ -184,7 +184,7 @@ export function localDay(d: Date = new Date()): string {
 // logs, quit dates and points are saved through the app's server actions
 // (getState / saveProfile / addLog / award*) — there is no account, no
 // login, and no other reader of those rows in the app. Check-in ANSWERS
-// (PHQ-9 / GAD-7 / SCOFF / Screens / Longevity) are never saved or sent anywhere —
+// (Screens / Longevity) are never saved or sent anywhere — the depression, anxiety and eating check-ins are now taken on Mental Health America's site, not in this app, so this app never sees those answers either.
 // only a count of answered questions can earn points. So the privacy
 // wording below names exactly that, and is honest about the one limit:
 // the saved copy is tied to this app on this phone / browser, so a new
@@ -642,9 +642,9 @@ function YourDataSection({ profiles, logs, pointEvents, dayMarks }: {
       </p>
       <p className="mt-1 leading-relaxed text-[var(--text)]">Your data is encrypted in transit.</p>
       <p className="mt-2 leading-relaxed text-[var(--text)]">
-        Your check-in answers are private by design: the answers you give on Feeling Unwell (the PHQ-9 and GAD-7),
-        Food (the SCOFF questions), Screens, and Longevity are <strong>never saved and never sent</strong> — they are worked out
-        on your phone, in the moment, and they're not in the saved copy below either.
+        Your check-in answers are private by design: the answers you give to the check-ins in this app (Screens and Longevity)
+        are <strong>never saved and never sent</strong> — they are worked out
+        on your phone, in the moment, and they're not in the saved copy below either. The depression, anxiety and eating check-ins are now taken free on Mental Health America's screening site, not in this app, so this app never sees those answers.
       </p>
       <div className="felt-soft mt-3 rounded-[var(--radius)] bg-[var(--surface-warm)] px-4 py-3">
         <p className="font-semibold text-[var(--text)]">About HIPAA — honestly</p>
@@ -1884,8 +1884,8 @@ function ScreensHook() {
 function WellbeingHook() {
   const weather = [
     { id: "stormy", label: "Stormy", result: "Stormy is a reason to be gentle and to not weather this alone. Answer the check-ins below honestly — and if the storm includes thoughts of harming yourself, the 988 box right below them is there for exactly this moment." },
-    { id: "rainy", label: "Rainy and low", result: "Low and heavy counts. The PHQ-9 below is the same check-in a doctor would hand you — a score gives this weather a name and a number you can act on." },
-    { id: "cloudy", label: "Cloudy and on edge", result: "Grey and wired at once is very common — low mood and anxiety travel together. Both check-ins below are here for that exact mix; together they take about three minutes." },
+    { id: "rainy", label: "Rainy and low", result: "Low and heavy counts. The PHQ-9 at Mental Health America is the same check-in a doctor would hand you — a score gives this weather a name and a number you can act on." },
+    { id: "cloudy", label: "Cloudy and on edge", result: "Grey and wired at once is very common — low mood and anxiety travel together. Both check-ins below are here for that exact mix; Take them free at Mental Health America — together they take about three minutes." },
     { id: "mixed", label: "Mixed — sun and cloud", result: "Good moments and hard ones in the same week can still be worth measuring. The check-ins below cover the last two weeks, good days included." },
     { id: "clear", label: "Mostly clear", result: "Glad to hear it. A clear-day score is still useful — it's a baseline. If the weather turns later, you'll know what changed, and so will your doctor." },
   ] as const;
@@ -2715,132 +2715,9 @@ function CategoryPage({ category, profile, logs, dayMarks, onSurf, onGoGazebo }:
   );
 }
 
-/* ---------- feeling unwell: PHQ-9 + GAD-7 screeners ---------- */
-
-// The PHQ-9 (depression) and GAD-7 (anxiety) are the standard screening
-// questionnaires used in primary care, developed by Drs. Kroenke, Spitzer,
-// and Williams. They are free for clinical and personal use. Wording below
-// follows the published instruments; scores are computed on this screen only.
-const PHQ9_QUESTIONS = [
-  "Little interest or pleasure in doing things",
-  "Feeling down, depressed, or hopeless",
-  "Trouble falling or staying asleep, or sleeping too much",
-  "Feeling tired or having little energy",
-  "Poor appetite or overeating",
-  "Feeling bad about yourself — or that you are a failure or have let yourself or your family down",
-  "Trouble concentrating on things, such as reading the newspaper or watching television",
-  "Moving or speaking so slowly that other people could have noticed — or the opposite, being so fidgety or restless that you have been moving around a lot more than usual",
-  "Thoughts that you would be better off dead, or of hurting yourself in some way",
-];
-
-const GAD7_QUESTIONS = [
-  "Feeling nervous, anxious, or on edge",
-  "Not being able to stop or control worrying",
-  "Worrying too much about different things",
-  "Trouble relaxing",
-  "Being so restless that it is hard to sit still",
-  "Becoming easily annoyed or irritable",
-  "Feeling afraid, as if something awful might happen",
-];
-
-const FREQ_OPTIONS = ["Not at all", "Several days", "More than half the days", "Nearly every day"] as const;
-
-function scoreBand(kind: "phq9" | "gad7", score: number): { band: string; guidance: string } {
-  if (kind === "phq9") {
-    if (score <= 4) return { band: "Minimal symptoms", guidance: "Your answers suggest few or mild symptoms right now. That doesn't mean what you feel doesn't matter — if low mood keeps showing up, it's still worth mentioning to a doctor or someone you trust." };
-    if (score <= 9) return { band: "Mild symptoms", guidance: "Your answers fall in the mild range. Many people watch and wait at this level, take care of sleep, movement, and connection — and check in again in a couple of weeks. If it lingers or worsens, bring it up with a doctor." };
-    if (score <= 14) return { band: "Moderate symptoms", guidance: "Your answers fall in the moderate range. This is the level where doctors usually recommend a real conversation about treatment — therapy, medication, or both. Please consider booking that appointment, and consider writing this score and today's date down to show them." };
-    if (score <= 19) return { band: "Moderately severe symptoms", guidance: "Your answers fall in the moderately severe range. Please talk with a doctor or mental health professional soon — treatment at this level usually helps, and you don't have to carry this alone. If getting an appointment is hard, SAMHSA below can help you find care." };
-    return { band: "Severe symptoms", guidance: "Your answers fall in the severe range. Please reach out for professional help promptly — a doctor, an urgent care clinic, or SAMHSA below. If you ever feel you might act on thoughts of harming yourself, call or text 988 right away." };
-  }
-  if (score <= 4) return { band: "Minimal symptoms", guidance: "Your answers suggest little anxiety right now. If worry still interferes with your days, it's worth mentioning to a doctor anyway — you know your own baseline." };
-  if (score <= 9) return { band: "Mild symptoms", guidance: "Your answers fall in the mild range. Sleep, movement, cutting back caffeine, and talking it out help many people at this level. Check in again in a couple of weeks, and see a doctor if it grows." };
-  if (score <= 14) return { band: "Moderate symptoms", guidance: "Your answers fall in the moderate range — the level where doctors usually recommend a real conversation about treatment. Please consider booking that appointment, and consider writing this score and today's date down to show them." };
-  return { band: "Severe symptoms", guidance: "Your answers fall in the severe range. Please talk with a doctor or mental health professional soon — anxiety at this level is treatable, and you don't have to just live with it. SAMHSA below can help you find care." };
-}
-
-function Screener({ title, subtitle, questions, answers, onAnswer }: {
-  title: string;
-  subtitle: string;
-  questions: string[];
-  answers: (number | null)[];
-  onAnswer: (qIndex: number, value: number) => void;
-}) {
-  return (
-    <div>
-      <h3 className="font-display text-lg font-semibold text-[var(--text)]">{title}</h3>
-      <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">{subtitle}</p>
-      <ol className="mt-3 space-y-3">
-        {questions.map((q, qi) => (
-          <li key={qi} className="felt-card rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-            <p className="leading-relaxed text-[var(--text)]"><span className="font-semibold">{qi + 1}.</span> {q}</p>
-            <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label={`Question ${qi + 1}: ${q}`}>
-              {FREQ_OPTIONS.map((label, vi) => {
-                const selected = answers[qi] === vi;
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => onAnswer(qi, vi)}
-                    className={`min-h-11 rounded-xl px-3 text-sm font-medium ${selected ? "felt-btn bg-[var(--accent)] text-white" : "felt-soft border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"}`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
-function ScoreResult({ kind, title, score, max }: { kind: "phq9" | "gad7"; title: string; score: number; max: number }) {
-  const { band, guidance } = scoreBand(kind, score);
-  return (
-    <div className="felt-soft rounded-[var(--radius)] bg-[var(--accent-soft)] p-5" aria-live="polite">
-      <p className="text-sm font-medium text-[var(--dim)]">{title}</p>
-      <p className="mt-1 text-3xl font-bold text-[var(--text)]">{score} <span className="text-base font-medium text-[var(--dim)]">of {max} — {band}</span></p>
-      <p className="mt-2 leading-relaxed text-[var(--text)]">{guidance}</p>
-    </div>
-  );
-}
 
 function WellbeingPage({ onGoGazebo }: { onGoGazebo?: () => void }) {
-  const { awardFields } = usePoints();
-  const [phq, setPhq] = useState<(number | null)[]>(() => PHQ9_QUESTIONS.map(() => null));
-  const [gad, setGad] = useState<(number | null)[]>(() => GAD7_QUESTIONS.map(() => null));
-
-  const setAnswer = (set: typeof setPhq) => (qi: number, v: number) =>
-    set((prev) => prev.map((a, i) => (i === qi ? v : a)));
-
-  const phqDone = phq.every((a) => a != null);
-  const gadDone = gad.every((a) => a != null);
-  const phqScore = phq.reduce<number>((s, a) => s + (a ?? 0), 0);
-  const gadScore = gad.reduce<number>((s, a) => s + (a ?? 0), 0);
-  const selfHarmFlag = (phq[8] ?? 0) > 0;
-  const answeredCount = phq.filter((a) => a != null).length + gad.filter((a) => a != null).length;
-
-  // Every answered question is a field filled in: +5 each, awarded once
-  // per screener per visit when it's complete. The answers themselves
-  // still never leave this screen — only the count is reported.
-  const phqAwardedRef = useRef(false);
-  const gadAwardedRef = useRef(false);
-  useEffect(() => {
-    if (phqDone && !phqAwardedRef.current) { phqAwardedRef.current = true; awardFields("wellbeing", PHQ9_QUESTIONS.length); }
-  }, [phqDone, awardFields]);
-  useEffect(() => {
-    if (gadDone && !gadAwardedRef.current) { gadAwardedRef.current = true; awardFields("wellbeing", GAD7_QUESTIONS.length); }
-  }, [gadDone, awardFields]);
-
-  const startOver = () => {
-    setPhq(PHQ9_QUESTIONS.map(() => null));
-    setGad(GAD7_QUESTIONS.map(() => null));
-  };
-
+  
   return (
     <div>
       <TabPointsChip tab="wellbeing" />
@@ -2876,88 +2753,19 @@ function WellbeingPage({ onGoGazebo }: { onGoGazebo?: () => void }) {
         Feeling unwell? Sad? Anxious?
       </p>
       <p className="mt-2 leading-relaxed text-[var(--dim)]">
-        Sometimes it's not an urge — it's a heaviness, or a worry that won't switch off. Below are the same two short
+        Sometimes it's not an urge — it's a heaviness, or a worry that won't switch off. We now send you to take the same two short
         check-ins doctors use in the office: the PHQ-9 for low mood and depression symptoms, and the GAD-7 for anxiety.
-        Together they take about three minutes.
+        Take them free at Mental Health America — together they take about three minutes.
       </p>
       <p className="mt-2 leading-relaxed text-[var(--text)]">
         This is a <strong>screening tool, not a diagnosis</strong>. Only a clinician who knows you can say what's going
         on. What a score <em>can</em> do is give you a concrete number to bring to that conversation — and a way to
-        notice change over time. Your answers themselves are scored right here on this screen and never saved or
-        sent anywhere — finishing a check-in earns points for each question you answered, and that's all that leaves this screen.
+        notice change over time. Your answers are scored on Mental Health America's site, not here, and this app never saves
+        or sends them anywhere.
       </p>
 
-      <p className="mt-6 leading-relaxed text-[var(--text)]">
-        Over the <strong>last 2 weeks</strong>, how often have you been bothered by each of these?
-      </p>
-
-      <div className="mt-4">
-        <Screener
-          title="Am I depressed? — the PHQ-9"
-          subtitle="Nine questions about mood, sleep, energy, and interest. Answer for the last 2 weeks, honestly — nobody sees this but you."
-          questions={PHQ9_QUESTIONS}
-          answers={phq}
-          onAnswer={setAnswer(setPhq)}
-        />
-      </div>
-
-      {selfHarmFlag && (
-        <div className="felt-card mt-4 rounded-[var(--radius)] border-2 border-[var(--crisis)] bg-[var(--crisis-soft)] p-5" role="alert">
-          <p className="text-lg font-bold text-[var(--text)]">Please read this — you matter</p>
-          <p className="mt-1 leading-relaxed text-[var(--text)]">
-            You answered that you've had thoughts of being better off dead, or of hurting yourself. Please don't sit
-            with that alone. Call or text <a className="font-bold underline" href="tel:988">988</a> — the Suicide &amp;
-            Crisis Lifeline — right now. It's free, confidential, and answered by people who take this seriously, 24/7.
-            If you might act on these thoughts, call <a className="font-bold underline" href="tel:911">911</a>.
-          </p>
-          <a href="tel:988" className="felt-btn mt-3 flex min-h-12 items-center justify-center rounded-[var(--radius)] bg-[var(--crisis)] px-4 text-base font-bold text-white">
-            Call or text 988 now
-          </a>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--text)]">
-            Prefer to type? Chat with a counselor at 988lifeline.org. You can also tell a doctor, a friend, or anyone
-            you trust — saying it out loud is a strong first step, not a burden on them.
-          </p>
-        </div>
-      )}
-
-      {phqDone && (
-        <div className="mt-4">
-          <ScoreResult kind="phq9" title="Your PHQ-9 score (depression symptoms)" score={phqScore} max={27} />
-        </div>
-      )}
-
-      <div className="mt-8">
-        <Screener
-          title="What about anxiety? — the GAD-7"
-          subtitle="Seven questions about worry and tension, again for the last 2 weeks."
-          questions={GAD7_QUESTIONS}
-          answers={gad}
-          onAnswer={setAnswer(setGad)}
-        />
-      </div>
-
-      {gadDone && (
-        <div className="mt-4">
-          <ScoreResult kind="gad7" title="Your GAD-7 score (anxiety symptoms)" score={gadScore} max={21} />
-        </div>
-      )}
-
-      {(phqDone || gadDone) && (
-        <div className="felt-card mt-6 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-          <p className="font-semibold text-[var(--text)]">What to do with these numbers</p>
-          <ul className="mt-2 space-y-2">
-            <li className="leading-relaxed text-[var(--text)]">Write the score(s) and today's date on paper and bring them to your doctor. “My PHQ-9 was 14” starts a much better conversation than “I've been feeling off.”</li>
-            <li className="leading-relaxed text-[var(--text)]">A score in the moderate range or higher is a good reason to book an appointment even if you feel you “should” be able to handle it.</li>
-            <li className="leading-relaxed text-[var(--text)]">Low mood and anxiety often travel with drinking, smoking, gambling, and drug use — each makes the other harder. The other tabs in this app, and the help below, are for exactly that tangle.</li>
-          </ul>
-          <button type="button" onClick={startOver} className="felt-btn mt-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--accent)] bg-[var(--surface)] px-4 font-semibold text-[var(--accent)]">
-            Start over
-          </button>
-          {answeredCount > 0 && <p className="mt-2 text-center text-xs text-[var(--dim)]">Answers live only on this screen — leaving this tab clears them.</p>}
-        </div>
-      )}
-
-      <Section title="Help for low mood and anxiety">
+      
+      <div className="mt-6 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4"><h3 className="font-display text-lg font-semibold leading-snug text-[var(--text)]">Am I depressed? — the PHQ-9</h3><p className="mt-1 leading-relaxed text-[var(--dim)]">The PHQ-9 is the standard check-in doctors use for low mood and depression. We now send you to take it free at Mental Health America — your answers are scored there, not in this app.</p><a href="https://screening.mhanational.org/screening-tools/" target="_blank" rel="noreferrer" className="felt-btn felt-btn--primary mt-3 inline-block">Take the PHQ-9 at Mental Health America</a></div> <div className="mt-4 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4"><h3 className="font-display text-lg font-semibold leading-snug text-[var(--text)]">What about anxiety? — the GAD-7</h3><p className="mt-1 leading-relaxed text-[var(--dim)]">The GAD-7 is the standard check-in doctors use for anxiety and worry. We now send you to take it free at Mental Health America — your answers are scored there, not in this app.</p><a href="https://screening.mhanational.org/screening-tools/" target="_blank" rel="noreferrer" className="felt-btn felt-btn--primary mt-3 inline-block">Take the GAD-7 at Mental Health America</a></div> <p className="mt-4 leading-relaxed text-[var(--text)]">Write down the score(s) Mental Health America gives you, with today's date, and bring them to your doctor — "My PHQ-9 was 14" starts a conversation that "I feel bad" can't.</p> <Section title="Help for low mood and anxiety">
         <div className="space-y-3">
           <ResourceLink name="988 Suicide & Crisis Lifeline" detail="Call or text 988 any time, for any emotional distress — you don't have to be in crisis to call. Chat at 988lifeline.org." phone="988" phoneLabel="988" />
           <ResourceLink name="SAMHSA National Helpline" detail="Also covers mental health, not just substances: 24/7 referrals to local treatment and support, free and confidential, English and Spanish." phone="18006624357" phoneLabel="1-800-662-4357" href="https://www.samhsa.gov/find-help/helplines/national-helpline" />
@@ -2974,23 +2782,8 @@ function WellbeingPage({ onGoGazebo }: { onGoGazebo?: () => void }) {
   );
 }
 
-/* ---------- food: eating-disorder support + SCOFF screener ---------- */
+/* ---------- food: eating-disorder support ---------- */
 
-// The SCOFF is the five-question eating-disorder screener doctors use
-// (Morgan, Reid & Lacey, BMJ 1999): one point per "yes", and two or more
-// "yes" answers is the flag for a fuller conversation. It is screening,
-// not a diagnosis, and it was designed around restricting and purging
-// patterns — it can miss binge eating and other struggles.
-// One deliberate adaptation: the original third question names a specific
-// amount of weight lost. This tab uses no weight numbers, calories, or
-// diet content at all, so that question is asked without the amount.
-const SCOFF_QUESTIONS: { keyword: string; text: string }[] = [
-  { keyword: "Sick", text: "Do you make yourself sick — throw up — because you feel uncomfortably full?" },
-  { keyword: "Control", text: "Do you worry you have lost control over how much you eat?" },
-  { keyword: "Over time", text: "Have you recently lost a noticeable amount of weight over a short time — a few months?" },
-  { keyword: "Fat", text: "Do you believe yourself to be fat when other people say you are too thin?" },
-  { keyword: "Food", text: "Would you say that food dominates your life?" },
-];
 
 type FoodMoment = "restrict" | "binge" | "purge";
 
@@ -3041,22 +2834,9 @@ function FoodPause() {
 }
 
 function FoodPage({ onGoGazebo }: { onGoGazebo?: () => void }) {
-  const { awardFields } = usePoints();
-  const [answers, setAnswers] = useState<(boolean | null)[]>(() => SCOFF_QUESTIONS.map(() => null));
   const [moment, setMoment] = useState<FoodMoment | null>(null);
 
-  const done = answers.every((a) => a != null);
-  const yesCount = answers.filter((a) => a === true).length;
-  const flagged = done && yesCount >= 2;
-
-  // Each answered question is a field filled in: +5 each, once per visit
-  // when the check-in is complete. The answers themselves still never
-  // leave this screen — only the count is reported.
-  const scoffAwardedRef = useRef(false);
-  useEffect(() => {
-    if (done && !scoffAwardedRef.current) { scoffAwardedRef.current = true; awardFields("food", SCOFF_QUESTIONS.length); }
-  }, [done, awardFields]);
-
+  
   return (
     <div>
       <TabPointsChip tab="food" />
@@ -3110,72 +2890,8 @@ function FoodPage({ onGoGazebo }: { onGoGazebo?: () => void }) {
         <CalmingBreathing />
       </Section>
 
-      <Section title="A gentle check-in — the SCOFF questions">
-        <p className="leading-relaxed text-[var(--text)]">
-          Doctors use a five-question check-in called the SCOFF to notice when eating may be becoming a problem.
-          Answer honestly — nobody sees this but you. Your answers are scored right here on this screen and never
-          saved or sent anywhere — finishing earns points for each question you answered, and that's all that leaves this screen.
-        </p>
-        <p className="mt-2 leading-relaxed text-[var(--text)]">
-          This is <strong>screening, not a diagnosis</strong>. Only a clinician who knows you can say what's going on.
-          What this can do is help you decide — and give you something concrete to bring to that conversation.
-        </p>
-        <ol className="mt-4 space-y-3">
-          {SCOFF_QUESTIONS.map((q, qi) => (
-            <li key={q.keyword} className="felt-card rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4">
-              <p className="leading-relaxed text-[var(--text)]">
-                <span className="font-semibold">{qi + 1}. {q.keyword} — </span>{q.text}
-              </p>
-              <div className="mt-3 grid grid-cols-2 gap-2" role="radiogroup" aria-label={`Question ${qi + 1}: ${q.text}`}>
-                {([true, false] as const).map((v) => {
-                  const selected = answers[qi] === v;
-                  return (
-                    <button
-                      key={String(v)}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => setAnswers((prev) => prev.map((a, i) => (i === qi ? v : a)))}
-                      className={`min-h-11 rounded-xl px-3 text-sm font-medium ${selected ? "felt-btn bg-[var(--leaf)] text-white" : "felt-soft border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"}`}
-                    >
-                      {v ? "Yes" : "No"}
-                    </button>
-                  );
-                })}
-              </div>
-            </li>
-          ))}
-        </ol>
-
-        {done && (
-          <div className="felt-soft mt-4 rounded-[var(--radius)] bg-[var(--accent-soft)] p-5" aria-live="polite">
-            <p className="text-sm font-medium text-[var(--dim)]">Your SCOFF check-in</p>
-            <p className="mt-1 text-3xl font-bold text-[var(--text)]">
-              {yesCount} <span className="text-base font-medium text-[var(--dim)]">of 5 answered “yes”</span>
-            </p>
-            {flagged ? (
-              <p className="mt-2 leading-relaxed text-[var(--text)]">
-                Two or more “yes” answers is the point where doctors would want a fuller conversation about eating.
-                That is not a diagnosis — it is a strong, kind reason to take the next step: tell your doctor (you can
-                say “I answered yes to {yesCount} of the SCOFF questions”), or call ANAD below for support and help
-                finding treatment. You deserve support with this, and earlier is easier than later.
-              </p>
-            ) : (
-              <p className="mt-2 leading-relaxed text-[var(--text)]">
-                That's below the SCOFF's flag of two or more “yes” answers. It does not rule anything out — the SCOFF
-                was designed around restricting and purging, and it can miss binge eating and other struggles. If food,
-                eating, or body worries are taking up space in your life, that alone is reason enough to talk to a
-                doctor or call one of the helplines below.
-              </p>
-            )}
-            <button type="button" onClick={() => setAnswers(SCOFF_QUESTIONS.map(() => null))} className="mt-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--accent)] px-4 font-semibold text-[var(--accent)]">
-              Start over
-            </button>
-          </div>
-        )}
-      </Section>
-
-      <Section title="In the hard moment">
+      
+      <div className="mt-6 rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] p-4"><h3 className="font-display text-lg font-semibold leading-snug text-[var(--text)]">A gentle check-in — eating worries</h3><p className="mt-1 leading-relaxed text-[var(--dim)]">Worried about eating, weight, or how food is taking over your thoughts? The SCOFF is the standard five-question check-in doctors use. We now send you to take it free at Mental Health America — your answers are scored there, not in this app.</p><a href="https://screening.mhanational.org/screening-tools/" target="_blank" rel="noreferrer" className="felt-btn felt-btn--primary mt-3 inline-block">Take the eating check-in at Mental Health America</a></div> <Section title="In the hard moment">
         <p className="leading-relaxed text-[var(--text)]">
           An urge to restrict, binge, or purge feels urgent and permanent. It is neither — it is a wave, and waves
           come down. What's happening right now?
@@ -3276,7 +2992,7 @@ function FoodPage({ onGoGazebo }: { onGoGazebo?: () => void }) {
 
       <p className="mt-8 text-sm leading-relaxed text-[var(--dim)]">
         About this check-in: the SCOFF questionnaire was developed by John F. Morgan, Fiona Reid, and J. Hubert Lacey
-        (BMJ, 1999) and is the standard brief screener for eating disorders. One question is softened here — the
+        (BMJ, 1999) and is the standard brief screener for eating disorders. You take it on Mental Health America's site, not here — the
         original names a specific amount of weight, and this tab doesn't use weight numbers; if your weight has been
         changing quickly, that is worth telling a doctor either way. Screening is a first step — it is not a
         diagnosis, and a low score doesn't rule out something worth treating.

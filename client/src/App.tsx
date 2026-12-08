@@ -1227,7 +1227,7 @@ function StepPause({ borderClass, buttonClass, title, hook, earlyMsg, midMsg, la
 
   return (
     <div className={`felt-card rounded-[var(--radius)] border-2 ${borderClass} bg-[var(--surface)] p-5 text-center`}>
-      <p className="font-display text-lg font-semibold text-[var(--text)]"<p className="font-display text-lg font-semibold text-[var(--text)]">{title}</p>{showCrisis && (<div className="felt-soft mt-3 rounded-[var(--radius)] bg-[var(--crisis-soft)] p-4"><p className="font-semibold text-[var(--text)]">In crisis right now?</p><p className="mt-1 text-sm leading-relaxed text-[var(--text)]"><a className="font-bold underline" href="tel:988">Call or text 988</a> — the Suicide &amp; Crisis Lifeline (US, 24/7), free and confidential.</p></div>)}
+      <p className="font-display text-lg font-semibold text-[var(--text)]">{title}</p>{showCrisis && (<div className="felt-soft mt-3 rounded-[var(--radius)] bg-[var(--crisis-soft)] p-4"><p className="font-semibold text-[var(--text)]">In crisis right now?</p><p className="mt-1 text-sm leading-relaxed text-[var(--text)]"><a className="font-bold underline" href="tel:988">Call or text 988</a> — the Suicide &amp; Crisis Lifeline (US, 24/7), free and confidential.</p></div>)}
       <p className="mt-1 text-sm text-[var(--dim)]">
         {mode === "open"
           ? (ended

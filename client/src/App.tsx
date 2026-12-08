@@ -4797,7 +4797,7 @@ function ShareButton() {
 // personal data the app does not collect. Checking in is
 // the visitor's own tap, when they want it, as often as
 // they need it — never a nudge from us.
-function CheckInCard({ pointEvents, focusRequest, returnLabel, onBack }: { pointEvents?: PointEvent[]; focusRequest?: number; returnLabel?: string; onBack?: () => void }) {
+function CheckInCard({ pointEvents, focusRequest, returnLabel, onBack, onGoHome }: { pointEvents?: PointEvent[]; focusRequest?: number; returnLabel?: string; onBack?: () => void; onGoHome?: () => void }) {
   // Checking in is worth +50 points, up to 4 times a day
   // (Richard, 2026-11-29: "Maybe a 4 limit" — addicts need
   // to know they can check in more than once a day, and 4
@@ -4835,6 +4835,7 @@ function CheckInCard({ pointEvents, focusRequest, returnLabel, onBack }: { point
             ? "✓ Checked in 4 of 4 today — no more check-in points today, but checking in still counts."
             : `✓ Checked in today — +50 points for checking in. Check in ${checkinsToday} of 4 today.`}
         </p>
+      {onGoHome && (<button type="button" onClick={onGoHome} className="mt-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">← Back to Home</button>button>)}</button>
       )}
     </div>
   );
@@ -7104,7 +7105,7 @@ function GardenMapPage({ onGoHome, onGoGarden, onGoTab, onOpenCozy, profiles, ga
                     garden first pic and its zoom. Caption unchanged. */}
                 {open && stop.id === "gazebo" && (
                   <>
-                    <figure className="mb-3 overflow-hidden rounded-[var(--radius)] border-2 border-[var(--leaf)]">
+                    <button type="button" onClick={onGoHome} className="mb-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">{backLabel ?? "← Back to Home"}</button><figure className="mb-3 overflow-hidden rounded-[var(--radius)] border-2 border-[var(--leaf)]">
                       {/* Tap-to-enlarge (Richard, 2026-11-28): "Oh
                           my goodness. Yes Please" — folks will want
                           to enlarge the gazebo and be there. Same
@@ -8015,7 +8016,7 @@ function CozyRoomPage({ onGoHome, onGoMap, onGoGazebo, gardenName = "", backLabe
   );
 }
 
-function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest, arcadeRequest, onArcadeClose, firstAidRequest, homeRequest, onFirstAidClose, aiAgentRequest, onAiAgentClose }: {
+function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkinRequest, checkinReturnLabel, onCheckinBack, museRequest, arcadeRequest, onArcadeClose, firstAidRequest, homeRequest, onFirstAidClose, aiAgentRequest, onAiAgentClose, onHomePanelChange }: {
   profiles: Profile[];
   logs: LogEntry[];
   pointEvents: PointEvent[];
@@ -8053,7 +8054,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
   // 2026-12-05): the top First Aid button lights up while
   // the manual is open, so leaving it must un-light it
   // again — same as onArcadeClose for the Arcade.
-  onFirstAidClose?: () => void; aiAgentRequest?: number; onAiAgentClose?: () => void;
+  onFirstAidClose?: () => void; aiAgentRequest?: number; onAiAgentClose?: () => void; onHomePanelChange?: (open: boolean) => void;
 }) {
   const { byTab, total } = usePoints();
   // Opened from the top "Muse" button: scroll the Muse card
@@ -8126,7 +8127,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
     setFirstAidOpen(false); setAiAgentOpen(false);
     setGardenOpen(false);
     setCozyOpen(false);
-  }, [homeRequest]);
+  }, [homeRequest]); useEffect(() => { onHomePanelChange?.(cozyOpen || gardenOpen || arcadeOpen || firstAidOpen || aiAgentOpen); }, [cozyOpen, gardenOpen, arcadeOpen, firstAidOpen, aiAgentOpen]);
   
   const today = localDay();
   const summaries = (Object.keys(CAT_LABEL) as Category[]).map((c) => {
@@ -8256,7 +8257,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
       {/* Self Check in (Richard, 2026-11-29): Home only, right
           after the Happy Button — after the Share / Happy Button
           area, never before the cottage, never blocking help. */}
-      <CheckInCard pointEvents={pointEvents} focusRequest={checkinRequest} returnLabel={checkinReturnLabel} onBack={onCheckinBack} />
+      <CheckInCard pointEvents={pointEvents} focusRequest={checkinRequest} returnLabel={checkinReturnLabel} onBack={onCheckinBack} onGoHome={() => onGo("home")} />
       <WhatsNewBanner />
       <AddToHomeScreenHint />
       {/* Tagline (Richard, 2026-11-12): "Making the world 🌎 a happier
@@ -8659,7 +8660,7 @@ export function App() {
   // there is no second map. The tab the visitor came from is
   // remembered, so "back" goes back there; Home is always one
   // tap away on the tab buttons too.
-  const [siteMapOpen, setSiteMapOpen] = useState(false);
+  const [siteMapOpen, setSiteMapOpen] = useState(false); const [homePanelOpen, setHomePanelOpen] = useState(false);
   const [siteMapReturnTab, setSiteMapReturnTab] = useState<TabId>("home");
   // Every tap on Site Map counts, even when the garden is already
   // open (Richard, 2026-11-26: "No trail map" — he had gone Map →
@@ -9058,7 +9059,7 @@ export function App() {
     };
   }, []);
 
-  const displayTotal = pointsTotal + pendingTouches;
+  const displayTotal = pointsTotal + pendingTouches; // Plain Home only (Richard, 2026-12-07): hide the four shared Home blocks while any Home panel is open. const showHomeBlocks = tab === "home" && !siteMapOpen && !cozyRoomOpen && !gazeboNavActive && !arcadeNavActive && !firstAidNavActive && !aiAgentNavActive && !homePanelOpen;
   const pointsApi: PointsApi = {
     award: (t, a, day) => awardRef.current({ tab: t, action: a, day }),
     awardFields: (t, count) => fieldsRef.current({ tab: t, count }),
@@ -9293,7 +9294,7 @@ export function App() {
 
         {/* Search (Richard, 2026-11-21; Home only from 2026-12-07): on Home, right under
             the tab buttons, so it is there on Home. */}
-        {tab === "home" && (<div className="mt-4">
+        {showHomeBlocks && (<div className="mt-4">
           <SearchBox onGo={goToTab} onOpenSiteMap={openSiteMap} onOpenCozyRoom={openCozyRoom} onOpenGazebo={openGazebo} onOpenSpiritGuide={openSpiritGuide} onOpenMuse={openMuse} onOpenArcade={openArcade} onOpenFirstAid={openFirstAid} />
         </div>)}
 
@@ -9310,7 +9311,7 @@ export function App() {
           </div>
         )}
 
-        {tab === "home" && (<div className="felt-soft mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius)] bg-[var(--amber-soft)] px-4 py-2.5" aria-live="polite">
+        {showHomeBlocks && (<div className="felt-soft mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius)] bg-[var(--amber-soft)] px-4 py-2.5" aria-live="polite">
           <span className="font-display text-lg font-bold text-[var(--text)]">★ {displayTotal} points</span>
           {lastAward && Date.now() - lastAward.at < 6000 && lastAward.points > 0 && (
             <span className="text-sm font-semibold text-[var(--accent)]">+{lastAward.points} just now — {POINT_ACTION_LABEL[lastAward.action].toLowerCase()} in {POINT_TAB_LABEL[lastAward.tab]}.</span>
@@ -9321,8 +9322,8 @@ export function App() {
           <span className="text-sm text-[var(--dim)]">No maximum — every tap +1, each field +5, a quit date +50, each good day +100.</span>
         </div>)}
 
-        {tab === "home" && (<SaveStatusBar isError={state.isError} lastSavedAt={lastSavedAt} pendingCount={pendingTouches} />)}
-        {tab === "home" && (<PrivacyStrip />)}
+        {showHomeBlocks && (<SaveStatusBar isError={state.isError} lastSavedAt={lastSavedAt} pendingCount={pendingTouches} />)}
+        {showHomeBlocks && (<PrivacyStrip />)}
 
         {surfCategory && (
           <div className="mt-6">
@@ -9403,7 +9404,7 @@ export function App() {
             {state.isPending && <p className="text-[var(--dim)]">Loading your plans and logs…</p>}
             {state.isError && <p className="text-[var(--crisis)]">Couldn't load your saved data. <button type="button" className="underline" onClick={() => state.refetch()}>Try again</button></p>}
             {state.isSuccess && tab === "home" && (
-              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} arcadeRequest={arcadeRequest} homeRequest={homeRequest} onArcadeClose={() => setArcadeNavActive(false)} firstAidRequest={firstAidRequest} onFirstAidClose={() => setFirstAidNavActive(false)} aiAgentRequest={aiAgentRequest} onAiAgentClose={() => setAiAgentNavActive(false)} />
+              <HomePage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onGo={goToTab} onSurf={() => setSurfCategory(activeSurf ?? "gambling")} checkinRequest={checkinRequest} checkinReturnLabel={checkinReturnTab === "home" ? undefined : LAST_PLACE_LABELS[checkinReturnTab]} onCheckinBack={checkinReturnTab === "home" ? undefined : closeCheckin} museRequest={museRequest} arcadeRequest={arcadeRequest} homeRequest={homeRequest} onArcadeClose={() => setArcadeNavActive(false)} firstAidRequest={firstAidRequest} onFirstAidClose={() => setFirstAidNavActive(false)} aiAgentRequest={aiAgentRequest} onAiAgentClose={() => setAiAgentNavActive(false)} onHomePanelChange={setHomePanelOpen} />
             )}
             {state.isSuccess && tab === "resources" && <ResourcesPage profiles={profiles} logs={logs} pointEvents={pointEvents} dayMarks={dayMarks} onTerms={() => setShowTerms(true)} />}
             {tab === "wellbeing" && <WellbeingPage onGoGazebo={openGazebo} />}

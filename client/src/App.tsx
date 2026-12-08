@@ -4829,13 +4829,13 @@ function CheckInCard({ pointEvents, focusRequest, returnLabel, onBack, onGoHome 
       <p className="text-center text-base font-bold leading-relaxed text-[var(--text)]">
         Check in +50, up to 4 times a day — check in as often as you need.
       </p>
-      {checkedInToday && (
+      {checkedInToday && (<>
         <p className="mt-2 text-center text-sm font-semibold text-[var(--leaf)]" aria-live="polite">
           {checkinsToday >= 4
             ? "✓ Checked in 4 of 4 today — no more check-in points today, but checking in still counts."
             : `✓ Checked in today — +50 points for checking in. Check in ${checkinsToday} of 4 today.`}
         </p>
-      {onGoHome && (<button type="button" onClick={onGoHome} className="mt-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">← Back to Home</button>button>)}</button>
+      {onGoHome && (<button type="button" onClick={onGoHome} className="mt-3 min-h-11 w-full rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 font-bold text-[var(--text)]">← Back to Home</button>)} </>
       )}
     </div>
   );
@@ -9059,7 +9059,7 @@ export function App() {
     };
   }, []);
 
-  const displayTotal = pointsTotal + pendingTouches; // Plain Home only (Richard, 2026-12-07): hide the four shared Home blocks while any Home panel is open. const showHomeBlocks = tab === "home" && !siteMapOpen && !cozyRoomOpen && !gazeboNavActive && !arcadeNavActive && !firstAidNavActive && !aiAgentNavActive && !homePanelOpen;
+  const displayTotal = pointsTotal + pendingTouches; const showHomeBlocks = tab === "home" && !siteMapOpen && !cozyRoomOpen && !gazeboNavActive && !arcadeNavActive && !firstAidNavActive && !aiAgentNavActive && !homePanelOpen; // Plain Home only (Richard, 2026-12-07): hide the four shared Home blocks while any Home panel is open.
   const pointsApi: PointsApi = {
     award: (t, a, day) => awardRef.current({ tab: t, action: a, day }),
     awardFields: (t, count) => fieldsRef.current({ tab: t, count }),

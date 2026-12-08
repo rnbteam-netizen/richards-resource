@@ -943,7 +943,7 @@ function NavTabButton({ active, onClick, bg, border, activeBg, activeBorder, ari
       type="button"
       aria-current={active ? "page" : undefined}
       aria-label={ariaLabel}
-      onClick={onClick}
+      onClick={() => { window.scrollTo(0, 0); onClick(); }}
       style={{
         backgroundColor: active ? activeBg : bg,
         borderColor: active ? activeBorder : border,

@@ -1,7 +1,7 @@
 // Richard's Resource — standalone public server.
 // Serves the built client from client/dist/ and exposes:
 //   GET  /health          -> {"status":"ok"}
-//   GET  /counts          -> {"welcomeDevices":N,"devicesSeen":M,"totalPoints":P,"usersOver20Points":Q}
+//   GET  /counts          -> {"welcomeDevices":N,"devicesSeen":M,"totalPoints":P,"usersOver20Points":Q, "usersOver10Points":R}
 //                            Aggregate counts only, for Richard — how
 //                            many distinct anonymous devices claimed the
 //                            +10 welcome points, how many distinct
@@ -17,7 +17,7 @@
 //                            welcomeDevices).
 //                            No device ids, no rows, no personal data.
 //                            Anyone who guesses the URL sees just those
-//                            four numbers. Not shown in the app UI.
+//                            five numbers. Not shown in the app UI.
 //   POST /actions         -> {action, deviceId, args} dispatches one of
 //                            the 7 actions in actions.ts, with Zod
 //                            validation. The point values live on the
@@ -129,11 +129,16 @@ app.get("/counts", async (_req: Request, res: Response) => {
       (r) =>
         welcomedSet.has(String(r.device_id)) && Number(r.total) > 20,
     ).length;
+    const usersOver10Points = totals.rows.filter(
+      (r) =>
+        welcomedSet.has(String(r.device_id)) && Number(r.total) > 10,
+      ).length;
     res.json({
       welcomeDevices: Number(welcome.rows[0]?.n ?? 0),
       devicesSeen: Number(seen.rows[0]?.n ?? 0),
       totalPoints: Number(total.rows[0]?.n ?? 0),
       usersOver20Points,
+      usersOver10Points,
     });
   } catch (err) {
     // eslint-disable-next-line no-console

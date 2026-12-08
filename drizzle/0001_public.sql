@@ -130,3 +130,14 @@ DELETE FROM points WHERE id IN (SELECT a.id FROM points a JOIN points b ON b.dev
 CREATE UNIQUE INDEX IF NOT EXISTS points_once_per_day_uidx ON points (device_id, tab, action, day) WHERE day IS NOT NULL AND action IN ('quitDate','dailyCheckin','quietMoment','daySuccess','relapse');
 CREATE UNIQUE INDEX IF NOT EXISTS points_welcome_uidx ON points (device_id, action) WHERE action = 'welcome';
 CREATE UNIQUE INDEX IF NOT EXISTS points_my_muse_uidx ON points (device_id, action) WHERE action = 'myMuse';
+
+
+-- Flyer cover views (Richard, 2026-12-08): a single aggregate tally
+-- of how many times the flyer cover was displayed to a first-time
+-- visitor. One row (id 1), one number — no device id, no per-view
+-- rows, no personal data. The server ensures the row exists before
+-- incrementing it, so no seed row is needed here.
+CREATE TABLE IF NOT EXISTS flyer_views (
+    id INTEGER PRIMARY KEY,
+    views INTEGER NOT NULL DEFAULT 0
+  );

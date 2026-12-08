@@ -1130,7 +1130,7 @@ function clockText(totalSeconds: number): string {
   return `${m}:${s}`;
 }
 
-function StepPause({ borderClass, buttonClass, title, hook, earlyMsg, midMsg, lateMsg, doneBody, stopLabel, onSettle, onProgress, completionExtra, mode = "open" }: {
+function StepPause({ borderClass, buttonClass, title, hook, earlyMsg, midMsg, lateMsg, doneBody, stopLabel, onSettle, onProgress, completionExtra, mode = "open", showCrisis }: {
   borderClass: string;
   buttonClass: string;
   title: string;
@@ -1143,7 +1143,7 @@ function StepPause({ borderClass, buttonClass, title, hook, earlyMsg, midMsg, la
   onSettle?: (completedAny: boolean) => void;
   onProgress?: () => void;
   completionExtra?: ReactNode;
-  mode?: "open" | "steps";
+  mode?: "open" | "steps"; showCrisis?: boolean;
 }) {
   const [stepIdx, setStepIdx] = useState(0);
   const stepSeconds = PAUSE_STEPS[stepIdx] ?? 30;
@@ -1227,7 +1227,7 @@ function StepPause({ borderClass, buttonClass, title, hook, earlyMsg, midMsg, la
 
   return (
     <div className={`felt-card rounded-[var(--radius)] border-2 ${borderClass} bg-[var(--surface)] p-5 text-center`}>
-      <p className="font-display text-lg font-semibold text-[var(--text)]">{title}</p>
+      <p className="font-display text-lg font-semibold text-[var(--text)]"<p className="font-display text-lg font-semibold text-[var(--text)]">{title}</p>{showCrisis && (<div className="felt-soft mt-3 rounded-[var(--radius)] bg-[var(--crisis-soft)] p-4"><p className="font-semibold text-[var(--text)]">In crisis right now?</p><p className="mt-1 text-sm leading-relaxed text-[var(--text)]"><a className="font-bold underline" href="tel:988">Call or text 988</a> — the Suicide &amp; Crisis Lifeline (US, 24/7), free and confidential.</p></div>)}
       <p className="mt-1 text-sm text-[var(--dim)]">
         {mode === "open"
           ? (ended
@@ -1916,7 +1916,7 @@ function UrgeSurf({ onDone }: { onDone: (rodeItOut: boolean) => void }) {
     <StepPause
       borderClass="border-[var(--accent)]"
       buttonClass="bg-[var(--accent)]"
-      title="Ride out this urge"
+      title="Ride out this urge" showCrisis
       hook="No clock on you here. This pause runs as long as you need — an urge can't outlast you if you give it room to rise, peak, and fall. Stay as long as it takes; stop whenever you're ready. Nothing here will cut you off mid-thought, right before it clicks."
       earlyMsg="The urge is loudest at the start. You don't have to obey it — just watch it."
       midMsg="You're on the wave now, not under it. Waves always come down."
@@ -9037,7 +9037,7 @@ export function App() {
     };
   }, []);
 
-  const displayTotal = pointsTotal + pendingTouches; const showHomeBlocks = tab === "home" && !siteMapOpen && !cozyRoomOpen && !gazeboNavActive && !arcadeNavActive && !firstAidNavActive && !aiAgentNavActive && !homePanelOpen; /* Scroll to the very top when returning to plain Home (2026-12-08): on Android, returning from an in-Home view kept the deep scroll position. */ useEffect(() => { if (!showHomeBlocks) return; requestAnimationFrame(() => window.scrollTo(0, 0)); const timer = setTimeout(() => window.scrollTo(0, 0), 150); return () => clearTimeout(timer); }, [showHomeBlocks]); // Plain Home only (Richard, 2026-12-07): hide the four shared Home blocks while any Home panel is open.
+  const displayTotal = pointsTotal + pendingTouches; const showHomeBlocks = tab === "home" && !siteMapOpen && !cozyRoomOpen && !gazeboNavActive && !arcadeNavActive && !firstAidNavActive && !aiAgentNavActive && !surfCategory && !homePanelOpen; /* Scroll to the very top when returning to plain Home (2026-12-08): on Android, returning from an in-Home view kept the deep scroll position. */ useEffect(() => { if (!showHomeBlocks) return; requestAnimationFrame(() => window.scrollTo(0, 0)); const timer = setTimeout(() => window.scrollTo(0, 0), 150); return () => clearTimeout(timer); }, [showHomeBlocks]); useEffect(() => { if (!surfCategory) return; requestAnimationFrame(() => window.scrollTo(0, 0)); const timer = setTimeout(() => window.scrollTo(0, 0), 150); return () => clearTimeout(timer); }, [surfCategory]); // Scroll to the very top when the "Ride out this urge" pause opens (2026-12-08). // Plain Home only (Richard, 2026-12-07): hide the four shared Home blocks while any Home panel is open.
 
   const pointsApi: PointsApi = {
     award: (t, a, day) => awardRef.current({ tab: t, action: a, day }),

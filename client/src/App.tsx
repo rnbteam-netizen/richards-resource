@@ -9037,7 +9037,8 @@ export function App() {
     };
   }, []);
 
-  const displayTotal = pointsTotal + pendingTouches; const showHomeBlocks = tab === "home" && !siteMapOpen && !cozyRoomOpen && !gazeboNavActive && !arcadeNavActive && !firstAidNavActive && !aiAgentNavActive && !homePanelOpen; // Plain Home only (Richard, 2026-12-07): hide the four shared Home blocks while any Home panel is open.
+  const displayTotal = pointsTotal + pendingTouches; const showHomeBlocks = tab === "home" && !siteMapOpen && !cozyRoomOpen && !gazeboNavActive && !arcadeNavActive && !firstAidNavActive && !aiAgentNavActive && !homePanelOpen; /* Scroll to the very top when returning to plain Home (2026-12-08): on Android, returning from an in-Home view kept the deep scroll position. */ useEffect(() => { if (!showHomeBlocks) return; requestAnimationFrame(() => window.scrollTo(0, 0)); const timer = setTimeout(() => window.scrollTo(0, 0), 150); return () => clearTimeout(timer); }, [showHomeBlocks]); // Plain Home only (Richard, 2026-12-07): hide the four shared Home blocks while any Home panel is open.
+
   const pointsApi: PointsApi = {
     award: (t, a, day) => awardRef.current({ tab: t, action: a, day }),
     awardFields: (t, count) => fieldsRef.current({ tab: t, count }),

@@ -9405,7 +9405,7 @@ export function App() {
             surf, and on Home itself too, where tapping it scrolls
             back to the top of Home. It was hidden on Home at first,
             so Richard, at the bottom of Home, found no button. */}
-        <ReturnHomeButton onGoHome={() => goToTab("home")} />
+        <ReturnHomeButton onGoHome={() => { goToTab("home"); setHomeRequest((n) => n + 1); }} />
 
         <MeadowFooter onTerms={() => setShowTerms(true)} />
       </main>

@@ -12,6 +12,7 @@ import { MY_MUSIC_COUNT, myMusicLabel, isMyMusicAudioFile, loadMyMusicSongs, loa
 import { searchApp, loadLastPlace, saveLastPlace, LAST_PLACE_LABELS } from "./search";
 import { ArcadePage } from "./ArcadePage";
 import { FirstAidBasicsPage } from "./FirstAidBasics";
+import { FlyerCover } from "./FlyerCover";
 
 type Category = "alcohol" | "smoking" | "gambling" | "drugs" | "codependency";
 type Profile = ApiResponse<typeof api, "getState">["profiles"][number];
@@ -3942,43 +3943,22 @@ function FeedbackContact() {
   );
 }
 
-// Warm Welcome intro (Richard, 2026-11-15, notes 13, 21, 22, 24;
-// full cover page, Richard, 2026-11-16):
-// a cottage in the sunrise field, slightly elevated porch, wooden
-// front door, a welcome mat that says WELCOME, and a stepping-stone
-// pathway. On first open the cottage is ALL you see — a full-screen
-// cover, no tab buttons, no Home content underneath it. One tap on
-// the door / sign / image opens the first page and begins the
-// journey. It is NOT a gate in front of help: a small
-// "I need help right now — skip the welcome" button on the cover
-// itself goes straight in. Once you have come in, the full cover
-// does not show again — a localStorage flag, like What's New —
-// but a smaller cottage banner stays on Home above the choose line
-// (Richard, 2026-11-16). The next screen says, in Richard's words:
+// Flyer cover (Richard, 2026-12-08): the first screen inside the app
+// for first-time visitors is the approved flyer, rebuilt as a native
+// app page in FlyerCover.tsx — "Richard's Resource / Making the World
+// a Happier Place / Free Private Life Survival Guide", the cottage,
+// and the crisis lines. Its URL line at the bottom is the ONLY door:
+// tapping it sets the welcome flag (below), claims the +10 welcome
+// and takes the visitor Home. There are no buttons. Viewing the cover
+
+// sets nothing, so a visitor who leaves without tapping sees it again.
+// Once you have come in, the cover does not show again — but a smaller
+// cottage banner stays on Home above the choose line (Richard,
+// 2026-11-16). The next screen says, in Richard's words:
 // "please feel free to choose any option,
 // you may choose as many as you like".
 const WELCOME_KEY = "richards-resource:welcome-seen";
 const WELCOME_CHOOSE_TEXT = "please feel free to choose any option, you may choose as many as you like";
-
-function WelcomeCover({ onEnter }: { onEnter: () => void }) {
-  return (
-    <div className="felt-page flex min-h-dvh flex-col bg-[var(--bg)]" role="region" aria-label="Welcome to Richard's Resource">
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-4 py-6">
-        <button type="button" onClick={onEnter} aria-label="Open the door and begin — tap the cottage to enter Richard's Resource" className="felt-card block w-full cursor-pointer overflow-hidden rounded-[var(--radius)] border-2 border-[var(--sun)] bg-[var(--surface)] p-0 text-left">
-          <img src={welcomeCottage} alt="A cottage in a sunrise field with a wooden front door, a welcome mat that says WELCOME, and a stepping-stone pathway. Tap the door to come in." className="block h-auto w-full" />
-          <span className="block px-4 py-3 text-center font-display text-lg font-bold text-[var(--text)]">Welcome — tap the door to come in</span>
-          <span className="block px-4 pb-4 text-center text-sm leading-relaxed text-[var(--dim)]">“open please come in” — one tap on the door, and you are in.</span>
-        </button>
-        {/* "We are so Happy you are here" (Richard, 2026-11-18): the
-            welcome line, on the cover under the cottage. */}
-        <p className="mt-4 text-center font-display text-xl font-bold text-[var(--accent)]">We are so Happy you are here</p>
-        <button type="button" onClick={onEnter} className="mt-4 min-h-11 w-full cursor-pointer rounded-[var(--radius)] border-2 border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--text)]">
-          I need help right now — skip the welcome
-        </button>
-      </main>
-    </div>
-  );
-}
 
 // After first entry, Home shows the cottage again — the FULL image,
 // uncropped (h-auto, no object-cover), just above the choose line,
@@ -3994,7 +3974,7 @@ function WelcomeCover({ onEnter }: { onEnter: () => void }) {
 // double-tap zooms to 2x or resets to 1x, single tap closes after
 // a 320 ms wait, backdrop/✕ closes at once. One tap to open,
 // pinch to zoom, tap to close — nothing else, so it stays simple
-// for mere mortals. The WelcomeCover door above stays tap-to-enter
+// for mere mortals. The flyer cover's URL link (FlyerCover.tsx) stays the only door in
 // and is untouched; only this Home cottage enlarges. The choose
 // line follows it, in Richard's words (note 24, 'choose' not
 // 'use'/'select').
@@ -7850,7 +7830,7 @@ function HomePage({ profiles, logs, pointEvents, dayMarks, onGo, onSurf, checkin
       {/* "We are so Happy you are here" (Richard, 2026-11-18, moved
           to the very top of Home 2026-11-23): the welcome line,
           right after the tab buttons at the front of Home, before
-          the cottage. The WelcomeCover keeps it too, unchanged. */}
+          the cottage. The flyer cover does not repeat it. */}
       <p className="mb-3 text-center font-display text-xl font-bold text-[var(--accent)]">We are so Happy you are here</p>
       {/* Home instruction (Richard, 2026-11-27, reworded 2026-11-28):
           one short line for a first-time visitor, right after the
@@ -8321,13 +8301,13 @@ export function App() {
   useEffect(() => {
     saveLastPlace(LOCAL_STORAGE_ADAPTER, tab);
   }, [tab]);
-  // Welcome cover (Richard, 2026-12-07): no cover first — people
-  // land straight on Home, where all the tabs are. The cottage
-  // is still on Home, a tiny scroll down. One less tap, one less
-  // reason to say no. So first visit starts entered, and the
-  // cover below never blocks.
-  const [welcomeEntered, setWelcomeEntered] = useState(true);
-  const enterWelcome = () => {
+  // Flyer cover (Richard, 2026-12-08): first-time visitors see the
+  // flyer cover first — the approved flyer as a native app page
+  // (FlyerCover.tsx). Its URL line at the bottom is the only door in.
+  // Viewing the cover sets nothing, so a visitor who leaves without
+  // tapping sees it again; only tapping through (claiming the welcome)
+  // sets the flag below and retires the cover.
+  const [welcomeEntered, setWelcomeEntered] = useState(() => safeLocalGet(WELCOME_KEY) === "seen");const enterWelcome = () => {
     safeLocalSet(WELCOME_KEY, "seen");
     setWelcomeEntered(true);
     if (typeof window !== "undefined") window.scrollTo(0, 0);
@@ -8688,18 +8668,29 @@ export function App() {
   const fieldsRef = useRef(fieldsMutation.mutate);
   fieldsRef.current = fieldsMutation.mutate;
 
-  // +10 welcome points for downloading the app — awarded the first time
-  // the app loads with no welcome on record, and only after the
-  // visitor has agreed to the Terms — no points before agreeing.
-  // The server also enforces once-only, so this can never pay twice.
-  const welcomeTriedRef = useRef(false);
+  // Flyer cover (2026-12-08): visitors who entered while the cover was
+  // disabled (2026-12-07/08) claimed the welcome without the flag ever
+  // being set. If the server says this device already has the welcome,
+  // treat that as entered — the cover never shows for them again.
+  useEffect(() => {
+    if (state.isSuccess && welcomeAwarded && !welcomeEntered) {
+      safeLocalSet(WELCOME_KEY, "seen");
+      setWelcomeEntered(true);
+    }
+  }, [state.isSuccess, welcomeAwarded, welcomeEntered]);
+      // +10 welcome points for downloading the app — awarded the first time
+  // the visitor has entered (tapped the flyer cover's link) with no
+  // welcome on record, and only after the visitor has agreed to the
+  // Terms — no points before agreeing, and none for merely viewing the
+  // cover. The server also enforces once-only, so this can never pay twice.
+      const welcomeTriedRef = useRef(false);
   const welcomeAwarded = state.data?.welcomeAwarded ?? false;
   useEffect(() => {
-    if (state.isSuccess && termsAgreed && !welcomeAwarded && !welcomeTriedRef.current) {
+    if (state.isSuccess && termsAgreed && welcomeEntered && !welcomeAwarded && !welcomeTriedRef.current) {
       welcomeTriedRef.current = true;
       awardRef.current({ tab: "home", action: "welcome" });
     }
-  }, [state.isSuccess, termsAgreed, welcomeAwarded]);
+  }, [state.isSuccess, termsAgreed, welcomeEntered, welcomeAwarded]);
 
   // +1 point for every finger touch. Touches are counted optimistically
   // (the total ticks up the moment you tap) and flushed to the server in
@@ -8786,12 +8777,12 @@ export function App() {
     );
   }
 
-  // Full cover page: before first entry, the cottage is all you
-  // see — no tab buttons, no Home content, no footer. Tap the door
-  // or "skip the welcome" to enter. All hooks above have run, so
+  // Flyer cover page: before first entry, the flyer is all you
+  // see — no tab buttons, no Home content, no footer. Its URL line
+  // at the bottom is the only door in. All hooks above have run, so
   // this early return is safe.
   if (!welcomeEntered) {
-    return <WelcomeCover onEnter={enterWelcome} />;
+    return <FlyerCover onEnter={enterWelcome} />;
   }
 
   return (

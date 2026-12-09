@@ -97,3 +97,15 @@ export const api = {
 
 export type ApiRequest<C extends Record<string, (args: never) => Promise<unknown>>, K extends keyof C> = Parameters<C[K]>[0];
 export type ApiResponse<C extends Record<string, (args: never) => Promise<unknown>>, K extends keyof C> = Awaited<ReturnType<C[K]>>;
+
+
+// Flyer cover (2026-12-08): record one display of the flyer cover.
+// Plain fetch on purpose — NOT callAction, which would attach (and create) the anonymous device id.
+// The flyer tally is aggregate only: no body, no device id, no personal data. Failures are swallowed so a failed tally never blocks the cover.
+export async function recordFlyerView(): Promise<void> {
+  try {
+    await fetch("/flyer-view", { method: "POST", keepalive: true });
+  } catch {
+    // Ignore — the cover works fine without the tally.
+  }
+}

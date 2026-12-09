@@ -8307,7 +8307,8 @@ export function App() {
   // Viewing the cover sets nothing, so a visitor who leaves without
   // tapping sees it again; only tapping through (claiming the welcome)
   // sets the flag below and retires the cover.
-  const [welcomeEntered, setWelcomeEntered] = useState(() => safeLocalGet(WELCOME_KEY) === "seen");const enterWelcome = () => {
+  const [welcomeEntered, setWelcomeEntered] = useState(() => safeLocalGet(WELCOME_KEY) === "seen");
+  const enterWelcome = () => {
     safeLocalSet(WELCOME_KEY, "seen");
     setWelcomeEntered(true);
     if (typeof window !== "undefined") window.scrollTo(0, 0);

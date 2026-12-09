@@ -1,7 +1,7 @@
 // Richard's Resource — standalone public server.
 // Serves the built client from client/dist/ and exposes:
 //   GET  /health          -> {"status":"ok"}
-//   GET  /counts          -> {"welcomeDevices":N,"devicesSeen":M,"totalPoints":P,"usersOver20Points":Q, "usersOver10Points":R}
+//   GET  /counts          -> {"welcomeDevices":N,"devicesSeen":M,"totalPoints":P,"usersOver20Points":Q, "usersOver10Points":R, "flyerViews":S}
 //                            Aggregate counts only, for Richard — how
 //                            many distinct anonymous devices claimed the
 //                            +10 welcome points, how many distinct
@@ -17,11 +17,12 @@
 //                            welcomeDevices).
 //                            No device ids, no rows, no personal data.
 //                            Anyone who guesses the URL sees just those
-//                            five numbers. Not shown in the app UI.
+//                            six numbers. Not shown in the app UI.
 //   POST /actions         -> {action, deviceId, args} dispatches one of
 //                            the 7 actions in actions.ts, with Zod
 //                            validation. The point values live on the
 //                            server (see actions.ts), never in the client.
+//   POST /flyer-view      -> {flyerViews: N} (a ggregate tally, no device id)
 // Listens on process.env.PORT (Render injects it); defaults to 3000
 // locally. Never hard-code a port.
 import { dirname, join } from "node:path";
@@ -131,14 +132,16 @@ app.get("/counts", async (_req: Request, res: Response) => {
     ).length;
     const usersOver10Points = totals.rows.filter(
       (r) =>
-        welcomedSet.has(String(r.device_id)) && Number(r.total) > 10,
+        welcomedSet.has(String(r.device_id)) && Number(r.total) > 10,    
       ).length;
+    const flyer = await db.query("SELECT views FROM flyer_views WHERE id = 1");
     res.json({
       welcomeDevices: Number(welcome.rows[0]?.n ?? 0),
       devicesSeen: Number(seen.rows[0]?.n ?? 0),
       totalPoints: Number(total.rows[0]?.n ?? 0),
       usersOver20Points,
       usersOver10Points,
+      flyerViews: Number(flyer.rows[0]?.views ?? 0),
     });
   } catch (err) {
     // eslint-disable-next-line no-console
@@ -147,7 +150,29 @@ app.get("/counts", async (_req: Request, res: Response) => {
   }
 });
 
-const actionBody = z.object({
+// POST /flyer-view (flyer cover, 2026-12-08): one increment of the
+// aggregate flyer-cover tally. No body, no device id, no individual
+// tracking — just a count. Called once when the cover is displayed
+// to a first-time visitor. Rate-limited with the /actions limiter
+// (per IP when no device id is sent), so a flood of calls cannot
+// inflate the tally.
+app.use("/flyer-view", actionsRateLimit);
+app.post("/flyer-view", async (_req: Request, res: Response) => {
+  try {
+    await db.query("INSERT INTO flyer_views (id, views) SELECT 1, 0 WHERE NOT EXISTS (SELECT 1 FROM flyer_views WHERE id = 1)");
+    await db.query("UPDATE flyer_views SET views = views + 1 WHERE id = 1");
+    const { rows } = await db.query("SELECT views FROM flyer_views WHERE id = 1");
+    res.json({ flyerViews: Number(rows[0]?.views?? 0) });
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error("[flyer-view] failed:", err instanceof Error ? err.message : err);
+    res.status(500).json({ error: "internal" });
+  }
+});
+
+      
+    
+    const actionBody = z.object({
   action: z.string(),
   deviceId: deviceIdSchema,
   args: z.record(z.string(), z.unknown()).default({}),

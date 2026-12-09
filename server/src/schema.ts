@@ -94,3 +94,14 @@ export const points = pgTable("points", {
   uniqueIndex("points_my_muse_uidx").on(t.deviceId, t.action)
     .where(sql`action = 'myMuse'`),
 ]);
+
+
+// Flyer cover views (Richard, 2026-12-08): a single aggregate tally of how many times the flyer cover was displayed to a first-time
+// visitor. One row (id 1), one number — no device id, no per-view
+// rows, no personal data. Mirrors the flyer_views table in
+// drizzle/0001_public.sql, which is the authoritative schema the
+// server actually migrates with.
+export const flyerViews = pgTable("flyer_views", {
+    id: integer("id").primaryKey(),
+    views: integer("views").notNull().default(0),
+});

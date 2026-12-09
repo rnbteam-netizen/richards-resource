@@ -8674,11 +8674,11 @@ export function App() {
   // being set. If the server says this device already has the welcome,
   // treat that as entered — the cover never shows for them again.
   useEffect(() => {
-    if (state.isSuccess && welcomeAwarded && !welcomeEntered) {
+    if (state.isSuccess && state.data?.welcomeAwarded && !welcomeEntered) {
       safeLocalSet(WELCOME_KEY, "seen");
       setWelcomeEntered(true);
     }
-  }, [state.isSuccess, welcomeAwarded, welcomeEntered]);
+  }, [state.isSuccess, state.data?.welcomeAwarded, welcomeEntered]);
       // +10 welcome points for downloading the app — awarded the first time
   // the visitor has entered (tapped the flyer cover's link) with no
   // welcome on record, and only after the visitor has agreed to the

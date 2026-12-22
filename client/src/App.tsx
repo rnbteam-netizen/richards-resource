@@ -8782,7 +8782,7 @@ export function App() {
   // see — no tab buttons, no Home content, no footer. Its URL line
   // at the bottom is the only door in. All hooks above have run, so
   // this early return is safe.
-  if (!welcomeEntered) {
+  if (!welcomeEntered && false) {
     return <FlyerCover onEnter={enterWelcome} />;
   }
 

@@ -643,7 +643,7 @@ function YourDataSection({ profiles, logs, pointEvents, dayMarks }: {
       </p>
       <p className="mt-1 leading-relaxed text-[var(--text)]">Your data is encrypted in transit.</p>
       <p className="mt-2 leading-relaxed text-[var(--text)]">
-        Your check-in answers are private by design: the answers you give to the check-ins in this app (Screens and Longevity)
+        Your check-in answers are private by design: the answers you give to the check-ins in this app (Feeling Unwell, Food, Screens and Longevity)
         are <strong>never saved and never sent</strong> — they are worked out
         on your phone, in the moment, and they're not in the saved copy below either.
       </p>
